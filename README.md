@@ -81,13 +81,21 @@ npm run e2e
 
 Stop any running local emulators before starting the end-to-end suite. Playwright starts its own services and checks authentication, flight submission, error handling, accessibility and responsive layouts against the mock API.
 
-## Deployment
+## Automatic Hosting deployments
+
+After setup, pushes to `main` in `jaygohel109/sky-to-stay` publish the Angular app to [Firebase Hosting](https://sky-to-stay-jg.web.app) after quality checks and browser tests pass. Pull requests run checks only. Cloud Functions still require a manual deployment.
+
+**One-time setup before the first push** — Open [Google Cloud Shell](https://shell.cloud.google.com/?project=sky-to-stay-jg) with project administrator access. Upload [setup-hosting-ci.sh](scripts/setup-hosting-ci.sh) using the terminal menu and run `bash setup-hosting-ci.sh`. The script creates a dedicated Hosting administrator and a Workload Identity Federation provider restricted to this repository's main-branch push workflow. No service account key or Monster token goes into GitHub.
+
+After pushing, check **Actions → CI → Deploy Firebase Hosting**. If you configured access after a failed run, rerun the failed job. The support number on the demo site is fictional.
+
+## Manual deployment
 
 The configured Firebase project is `sky-to-stay-jg`. Deploying Functions requires billing. For another project, update `.firebaserc` and the public Firebase web configuration in `src/environments/environment.ts`.
 
 1. Enable Google and email/password sign-in in Firebase Authentication and authorize the hosting domain.
 2. Create a dedicated reviewer account in Authentication and share credentials privately.
-3. Verify the endpoint and candidate name in `functions/.env`. Set the token through the CLI prompt on first setup.
+3. Copy `functions/.env.example` to `functions/.env` if missing. Verify the endpoint and candidate name in `functions/.env`. Set the token through the CLI prompt on first setup.
 4. Deploy both the function and the site.
 
 ```bash

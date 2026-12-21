@@ -75,3 +75,5 @@ Thumbs.db
 .env.*
 !.env.example
 !.env.demo-sky-to-stay
+# Temporary Google GitHub Actions credentials
+gha-creds-*.json

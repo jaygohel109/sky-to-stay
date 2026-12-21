@@ -103,3 +103,35 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  deploy:
+    name: Deploy Firebase Hosting
+    needs: e2e
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'jaygohel109/sky-to-stay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: sky-to-stay-jg
+          workload_identity_provider: projects/307928402399/locations/global/workloadIdentityPools/sky-hosting/providers/github
+          service_account: github-hosting@sky-to-stay-jg.iam.gserviceaccount.com
+
+      # firebase.json builds the production app before publishing.
+      - name: Publish live site
+        run: npx firebase deploy --only hosting --project sky-to-stay-jg --non-interactive

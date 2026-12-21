@@ -1,5 +1,5 @@
-/** Public contact details for Monster Reservations Group, as published on monsterrg.com. */
+/** Fictional number for the challenge demo. */
 export const MONSTER_SUPPORT_PHONE = {
-  display: '844-648-2229',
-  href: 'tel:+18446482229',
+  display: '123-456-7890',
+  href: 'tel:+11234567890',
 } as const;
