@@ -1,0 +1,107 @@
+<p align="center">
+  <img src="public/favicon.svg" width="72" height="72" alt="Sky to Stay logo" />
+</p>
+
+<h1 align="center">Sky to Stay</h1>
+<p align="center"><em>From runway to resort.</em></p>
+<p align="center">A secure flight-arrival check-in for Monster Reservations Group travelers.</p>
+
+---
+
+## Try the app
+
+[Firebase Hosting](https://sky-to-stay-jg.web.app) · [Run locally](#local-setup)
+
+Travelers open the same URL, sign in with Google or a supplied email and password, enter their flight details, review them, and submit. A confirmation page shows what was received. If the request fails, the form keeps their entries. A timeout means delivery is uncertain, so the app never retries automatically.
+
+Review credentials are shared privately. The hosted app targets the real challenge API. Use the local setup for repeatable tests with fictional data.
+
+| Desktop                                                        | Mobile                                                                  |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| ![Sign in](docs/screenshots/desktop-login.jpg)                 | ![Sign in on mobile](docs/screenshots/mobile-login.jpg)                 |
+| ![Flight details](docs/screenshots/desktop-flight-details.png) | ![Flight details on mobile](docs/screenshots/mobile-flight-details.png) |
+| ![Review](docs/screenshots/desktop-review.png)                 | ![Review on mobile](docs/screenshots/mobile-review.png)                 |
+| ![Confirmation](docs/screenshots/desktop-confirmation.png)     | ![Confirmation on mobile](docs/screenshots/mobile-confirmation.png)     |
+
+_Screenshots were captured from the app running locally against the Firebase emulators, with a fictional demo traveler._
+
+## How it works
+
+- Angular 21 uses standalone components, signals, typed reactive forms, Tailwind CSS, Lato and Montserrat. Route guards wait for Firebase Authentication before opening the form or confirmation page.
+- Firebase Hosting routes `POST /api/flight-info` to a Node.js 24 Cloud Function. It verifies the Firebase ID token, validates the fields and sends the request to Monster with the candidate name and the token from Secret Manager.
+- The payload contains `airline`, `arrivalDate` (YYYY-MM-DD), `arrivalTime` (HH:mm), `flightNumber`, numeric `numOfGuests` and optional nonblank `comments`. The app assumes 1–20 guests, a two-year booking window and up to 500 characters of comments.
+- An upstream 2xx response counts as success. The app keeps the confirmation in memory. It blocks repeated clicks during submission, but the upstream contract provides no idempotency key.
+
+## Access and future invitations
+
+Any authenticated user can submit. The app does not verify a reservation. If Monster requires invitation-only access, its booking system could issue expiring links. The backend would check the signed-in user's verified email against the booking before opening the form and again before submission. Reservation identifiers would stay outside the challenge payload.
+
+## Local setup
+
+### Prerequisites
+
+- **Node.js 24 LTS** (recommended) or newer. The project was developed on Node 25.7 and CI uses Node 24.
+- **npm 11**
+- **Java 21+** for the Firebase Emulator Suite
+- No global installs are needed. `firebase-tools` and the Angular CLI are project dev dependencies (use `npx firebase …` and `npx ng …`).
+
+### Install and run against the emulators (no Firebase account needed)
+
+```bash
+npm run ci:install          # npm ci for the app and the functions package
+
+# Terminal 1: mock Monster API (keeps local testing away from the real endpoint)
+npm run mock:upstream
+
+# Terminal 2: Auth + Functions emulators, using the offline demo-sky-to-stay project
+npm run emulators
+
+# Terminal 3: create a local traveler (prints a random password unless SEED_PASSWORD is set)
+npm run seed:emulator
+
+# Terminal 3: Angular dev server; /api/flight-info is proxied to the Functions emulator
+npm start                   # http://localhost:4200
+```
+
+- The Emulator UI is at http://127.0.0.1:4000. Password-reset links appear in the Auth emulator logs.
+- **Continue with Google** opens the emulator's fake Google account picker.
+- The functions emulator needs a `functions/.secret.local` file. The `emulators` and `e2e` scripts create it from `functions/.secret.local.example` (placeholder value only) when it's missing.
+
+## Checks
+
+```bash
+npm run format:check
+npm run lint
+npm run typecheck
+npm run test:all
+npm run build
+npx playwright install chromium
+npm run e2e
+```
+
+Stop any running local emulators before starting the end-to-end suite. Playwright starts its own services and checks authentication, flight submission, error handling, accessibility and responsive layouts against the mock API.
+
+## Deployment
+
+The configured Firebase project is `sky-to-stay-jg`. Deploying Functions requires billing. For another project, update `.firebaserc` and the public Firebase web configuration in `src/environments/environment.ts`.
+
+1. Enable Google and email/password sign-in in Firebase Authentication and authorize the hosting domain.
+2. Create a dedicated reviewer account in Authentication and share credentials privately.
+3. Verify the endpoint and candidate name in `functions/.env`. Set the token through the CLI prompt on first setup.
+4. Deploy both the function and the site.
+
+```bash
+npx firebase login
+npx firebase functions:secrets:set MONSTER_API_TOKEN
+npx firebase deploy --only functions,hosting
+```
+
+In a fresh browser session, open `/flight-details` and confirm redirection to login. Test each provider, sign out, and confirm the form is protected again.
+
+## Image credits
+
+Hero photograph: [Turquoise water beach with palm trees, Cozumel, Mexico](https://unsplash.com/photos/Ox_6M68VqfQ) by [Fallon Michael](https://unsplash.com/@fallonmichaeltx), used under the [Unsplash License](https://unsplash.com/license). Stored locally as resized WebP so the app has no runtime dependency on external image URLs. The brand mark, favicon and app icons are original.
+
+## Developer
+
+Built by **Jay Gohel** for **Monster Reservations Group**. Licensed under the terms in [LICENSE](LICENSE).

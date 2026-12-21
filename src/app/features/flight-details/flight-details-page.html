@@ -1,0 +1,318 @@
+<app-site-header (signOutRequested)="signOut()" />
+
+<main id="main-content" class="mx-auto max-w-3xl px-4 pt-8 pb-20 sm:px-6 sm:pt-12 lg:max-w-6xl">
+  <div
+    class="animate-rise lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-14"
+  >
+    <div class="min-w-0">
+      <app-progress-steps [current]="2" />
+
+      <p class="eyebrow mt-8" data-testid="greeting">{{ greeting() }}</p>
+      <div class="ornament mt-3" aria-hidden="true"><span></span></div>
+      <h1
+        tabindex="-1"
+        class="mt-4 font-display text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl"
+      >
+        When do you land?
+      </h1>
+      <p class="mt-3 max-w-2xl text-lg leading-relaxed text-ink-soft">
+        Share your flight arrival details so our team can prepare for your arrival and help
+        coordinate your transfer to the resort.
+      </p>
+
+      <app-arrival-pass class="mt-6 lg:hidden" [preview]="preview()" [compact]="true" />
+
+      @if (submissions.previousSubmissionAt(); as submittedAt) {
+        <div
+          class="mt-6 flex gap-3 rounded-2xl border border-monster-600/20 bg-monster-50 p-4 text-sm text-ink"
+          data-testid="previous-submission"
+        >
+          <svg
+            lucideInfo
+            [size]="20"
+            class="mt-px shrink-0 text-monster-700"
+            aria-hidden="true"
+          ></svg>
+          <p>
+            You already submitted flight details at {{ submittedAt | date: 'shortTime' }} during
+            this visit. You only need to submit again if your plans have changed.
+          </p>
+        </div>
+      }
+
+      @if (submissionError(); as error) {
+        <div
+          id="submission-error"
+          role="alert"
+          tabindex="-1"
+          class="mt-6 flex gap-3 rounded-2xl border border-danger-700/25 bg-danger-50 p-5 text-danger-700"
+          data-testid="submission-error"
+        >
+          <svg lucideCircleAlert [size]="22" class="mt-px shrink-0" aria-hidden="true"></svg>
+          <div>
+            <h2 class="font-semibold">{{ error.title }}</h2>
+            <p class="mt-1 text-sm leading-relaxed">{{ error.message }}</p>
+            @if (error.kind === 'session-expired') {
+              <button type="button" class="link mt-3 text-sm" (click)="signOut()">
+                Sign out and sign in again
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (submitAttempted() && form.invalid) {
+        <div
+          role="alert"
+          class="mt-6 flex gap-3 rounded-2xl border border-danger-700/25 bg-danger-50 p-4 text-sm font-medium text-danger-700"
+          data-testid="validation-summary"
+        >
+          <svg lucideCircleAlert [size]="20" class="mt-px shrink-0" aria-hidden="true"></svg>
+          <p>
+            Please check the
+            {{
+              invalidFieldCount() === 1
+                ? 'highlighted field'
+                : invalidFieldCount() + ' highlighted fields'
+            }}
+            before continuing.
+          </p>
+        </div>
+      }
+
+      <form class="card mt-8 px-5 py-7 sm:p-9" [formGroup]="form" (ngSubmit)="review()" novalidate>
+        <section aria-labelledby="flight-section">
+          <h2 id="flight-section" class="eyebrow">Your flight</h2>
+          <div class="mt-5 grid gap-6 sm:grid-cols-2">
+            <div>
+              <label for="airline" class="field-label">Airline</label>
+              <span id="airline-hint" class="field-hint"
+                >Search by name or code, or type any airline.</span
+              >
+              <app-airline-combobox
+                inputId="airline"
+                formControlName="airline"
+                [describedBy]="describedBy('airline')"
+                [invalid]="showError('airline')"
+              />
+              @if (showError('airline')) {
+                <p id="airline-error" class="field-error">
+                  <svg
+                    lucideCircleAlert
+                    [size]="16"
+                    class="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  ></svg>
+                  {{ errorMessage('airline') }}
+                </p>
+              }
+            </div>
+
+            <div>
+              <label for="flightNumber" class="field-label">Flight number</label>
+              <span id="flightNumber-hint" class="field-hint"
+                >As shown on your itinerary, e.g. DL1234.</span
+              >
+              <input
+                id="flightNumber"
+                type="text"
+                formControlName="flightNumber"
+                class="field-input font-medium tracking-wide uppercase placeholder:normal-case placeholder:tracking-normal"
+                placeholder="DL1234"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                maxlength="12"
+                [attr.aria-invalid]="showError('flightNumber')"
+                [attr.aria-describedby]="describedBy('flightNumber')"
+                (blur)="normalizeFlightNumberInput()"
+              />
+              @if (showError('flightNumber')) {
+                <p id="flightNumber-error" class="field-error">
+                  <svg
+                    lucideCircleAlert
+                    [size]="16"
+                    class="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  ></svg>
+                  {{ errorMessage('flightNumber') }}
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="arrival-section" class="mt-9 border-t border-line/80 pt-8">
+          <h2 id="arrival-section" class="eyebrow">Arrival</h2>
+          <div class="mt-5 grid gap-6 sm:grid-cols-2">
+            <div>
+              <label for="arrivalDate" class="field-label">Arrival date</label>
+              <span id="arrivalDate-hint" class="field-hint">The day your flight lands.</span>
+              <input
+                id="arrivalDate"
+                type="date"
+                formControlName="arrivalDate"
+                class="field-input"
+                [min]="minDate"
+                [max]="maxDate"
+                [attr.aria-invalid]="showError('arrivalDate')"
+                [attr.aria-describedby]="describedBy('arrivalDate')"
+              />
+              @if (showError('arrivalDate')) {
+                <p id="arrivalDate-error" class="field-error">
+                  <svg
+                    lucideCircleAlert
+                    [size]="16"
+                    class="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  ></svg>
+                  {{ errorMessage('arrivalDate') }}
+                </p>
+              }
+            </div>
+
+            <div>
+              <label for="arrivalTime" class="field-label">Arrival time</label>
+              <span id="arrivalTime-hint" class="field-hint"
+                >Local time at the arrival airport.</span
+              >
+              <input
+                id="arrivalTime"
+                type="time"
+                formControlName="arrivalTime"
+                class="field-input"
+                [attr.aria-invalid]="showError('arrivalTime')"
+                [attr.aria-describedby]="describedBy('arrivalTime')"
+              />
+              @if (showError('arrivalTime')) {
+                <p id="arrivalTime-error" class="field-error">
+                  <svg
+                    lucideCircleAlert
+                    [size]="16"
+                    class="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  ></svg>
+                  {{ errorMessage('arrivalTime') }}
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="party-section" class="mt-9 border-t border-line/80 pt-8">
+          <h2 id="party-section" class="eyebrow">Your party</h2>
+
+          <div class="mt-5">
+            <label for="numOfGuests" class="field-label">Number of guests</label>
+            <span id="numOfGuests-hint" class="field-hint"
+              >Everyone traveling on this flight, including you.</span
+            >
+            <div class="mt-2 flex items-center gap-2">
+              <button
+                type="button"
+                class="btn-secondary w-12 px-0"
+                aria-label="Remove a guest"
+                aria-controls="numOfGuests"
+                [disabled]="!canRemoveGuest()"
+                (click)="adjustGuests(-1)"
+              >
+                <svg lucideMinus [size]="20" aria-hidden="true"></svg>
+              </button>
+              <input
+                id="numOfGuests"
+                type="number"
+                inputmode="numeric"
+                formControlName="numOfGuests"
+                class="field-input mt-0 w-20 [appearance:textfield] text-center text-lg font-semibold [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                [min]="limits.guestsMin"
+                [max]="limits.guestsMax"
+                step="1"
+                [attr.aria-invalid]="showError('numOfGuests')"
+                [attr.aria-describedby]="describedBy('numOfGuests')"
+              />
+              <button
+                type="button"
+                class="btn-secondary w-12 px-0"
+                aria-label="Add a guest"
+                aria-controls="numOfGuests"
+                [disabled]="!canAddGuest()"
+                (click)="adjustGuests(1)"
+              >
+                <svg lucidePlus [size]="20" aria-hidden="true"></svg>
+              </button>
+            </div>
+            @if (showError('numOfGuests')) {
+              <p id="numOfGuests-error" class="field-error">
+                <svg lucideCircleAlert [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
+                {{ errorMessage('numOfGuests') }}
+              </p>
+            }
+          </div>
+
+          <div class="mt-7">
+            <div class="flex items-baseline justify-between gap-4">
+              <label for="comments" class="field-label">
+                Comments <span class="font-normal text-ink-muted">(optional)</span>
+              </label>
+              <span
+                id="comments-count"
+                class="text-xs font-medium tabular-nums"
+                [class.text-ink-muted]="
+                  form.controls.comments.value.length < limits.commentsMaxLength
+                "
+                [class.text-danger-700]="
+                  form.controls.comments.value.length >= limits.commentsMaxLength
+                "
+              >
+                {{ form.controls.comments.value.length }} / {{ limits.commentsMaxLength }}
+                <span class="sr-only">characters used</span>
+              </span>
+            </div>
+            <span id="comments-hint" class="field-hint"
+              >Anything that helps us prepare for your arrival.</span
+            >
+            <textarea
+              id="comments"
+              formControlName="comments"
+              rows="4"
+              class="field-input min-h-28 resize-y py-3 leading-relaxed"
+              placeholder="e.g. Traveling with a car seat, connecting from another flight, or need extra time at baggage claim."
+              [attr.maxlength]="limits.commentsMaxLength"
+              [attr.aria-invalid]="showError('comments')"
+              [attr.aria-describedby]="describedBy('comments') + ' comments-count'"
+            ></textarea>
+            @if (showError('comments')) {
+              <p id="comments-error" class="field-error">
+                <svg lucideCircleAlert [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
+                {{ errorMessage('comments') }}
+              </p>
+            }
+          </div>
+        </section>
+
+        <div
+          class="mt-10 flex flex-col-reverse gap-4 border-t border-line/80 pt-7 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p class="text-sm text-ink-muted">You’ll review everything before it’s sent.</p>
+          <button type="submit" class="btn-primary w-full sm:w-auto">
+            Review details
+            <svg lucideArrowRight [size]="18" aria-hidden="true"></svg>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="hidden lg:block">
+      <div class="sticky top-8 pt-2">
+        <app-arrival-pass [preview]="preview()" />
+      </div>
+    </div>
+  </div>
+</main>
+
+<app-review-dialog
+  [details]="reviewing()"
+  [submitting]="submitting()"
+  (confirmed)="submit()"
+  (dismissed)="closeReview()"
+/>

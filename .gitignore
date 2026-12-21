@@ -1,0 +1,77 @@
+# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files
+
+# Build output
+/dist
+/tmp
+/out-tsc
+/bazel-out
+functions/lib/
+
+# Dependencies
+node_modules/
+
+# Angular
+/.angular/
+
+# Test artifacts
+/coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+__screenshots__/
+
+# Firebase: local state, emulator data and debug logs
+.firebase/
+*-debug.log
+firebase-export-*/
+emulator-data/
+ui-debug.log
+
+# Secrets and local environment — never commit
+.env.local
+.env.*.local
+**/.secret.local
+*.pem
+*.key
+*service-account*.json
+*-firebase-adminsdk-*.json
+credentials.json
+.runtimeconfig.json
+
+# Logs
+npm-debug.log*
+yarn-error.log*
+*.log
+
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.history/
+
+# Miscellaneous
+/connect.lock
+/libpeerconnection.log
+testem.log
+/typings
+.sass-cache/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Environment configuration
+.env
+.env.*
+!.env.example
+!.env.demo-sky-to-stay

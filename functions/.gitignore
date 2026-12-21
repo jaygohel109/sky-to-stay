@@ -1,0 +1,11 @@
+# Compiled output
+lib/
+
+# Dependencies
+node_modules/
+
+# Local secrets and emulator-only overrides (never commit)
+.secret.local
+.env.local
+.runtimeconfig.json
+*-debug.log

@@ -1,0 +1,76 @@
+.board {
+  font-size: clamp(11px, 1.05vw, 15px);
+  border-radius: 1.25rem;
+  padding: 1.1em 1.25em 1.25em;
+  background: rgb(6 14 8 / 0.86);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 24px 60px -20px rgb(0 0 0 / 0.6);
+  width: max-content;
+  max-width: 100%;
+}
+
+.board-head {
+  display: flex;
+  gap: 1em;
+  padding-bottom: 0.5em;
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: rgb(255 255 255 / 0.72);
+}
+
+.board-row {
+  display: flex;
+  gap: 1em;
+  padding-block: 0.22em;
+}
+
+/* One flap: two halves split by a hairline, flipping down when its character changes. */
+.tile {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.05em;
+  height: 1.55em;
+  margin-right: 0.12em;
+  border-radius: 0.2em;
+  background: linear-gradient(#35483b 0 50%, #2b3c30 50% 100%);
+  color: #fdf7e8;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 1px 1px rgb(0 0 0 / 0.5);
+  transform-origin: 50% 50%;
+  animation: flap 150ms ease-out;
+}
+.tile::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 1px;
+  background: rgb(0 0 0 / 0.55);
+}
+.tile-note {
+  color: var(--color-sun-400);
+}
+
+@keyframes flap {
+  from {
+    transform: perspective(12em) rotateX(-75deg);
+    filter: brightness(0.55);
+  }
+  to {
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    animation: none;
+  }
+}

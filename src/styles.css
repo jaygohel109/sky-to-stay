@@ -1,0 +1,168 @@
+@import 'tailwindcss';
+
+/*
+ * Sky to Stay design tokens, aligned with the Monster Reservations Group brand (monsterrg.com):
+ * Monster green, a warm gold accent, Lato body copy, bold Montserrat headings and letter-spaced
+ * uppercase labels.
+ *
+ * Calculated WCAG contrast on white / shell (#FAFAF8): ink 14.8 / 14.1, ink-soft 7.7 / 7.4,
+ * ink-muted 5.8 / 5.5, monster-600 5.6 / 5.3, monster-700 7.3 / 7.0, success-700 5.0 / 4.8,
+ * danger-700 6.6 / 6.3. On sand-100 monster-600 is 4.8:1. monster-500 (3.1:1) and sun-400 are
+ * decorative on light backgrounds; sun-400 on forest-900 is 7.6:1 and white on forest-900 12.2:1.
+ */
+@theme {
+  --color-ink: #1e2b22;
+  --color-ink-soft: #4b5550;
+  --color-ink-muted: #5e6862;
+  --color-forest-950: #0e2411;
+  --color-forest-900: #183d1c;
+  --color-forest-800: #214f26;
+  --color-monster-700: #2a6226;
+  --color-monster-600: #34762f;
+  --color-monster-500: #49a53d;
+  --color-monster-100: #dceed8;
+  --color-monster-50: #eef6ec;
+  --color-sun-400: #f9c54b;
+  --color-sun-100: #fdf1d3;
+  --color-sand-200: #ebdfcf;
+  --color-sand-100: #f5ede3;
+  --color-sand-50: #fbf7f2;
+  --color-shell: #fafaf8;
+  --color-line: #e3e2dc;
+  --color-success-700: #15803d;
+  --color-success-50: #ecf8f0;
+  --color-danger-700: #b42318;
+  --color-danger-50: #fef1f0;
+
+  --font-sans: 'Lato', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Montserrat Variable', 'Lato', ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-card: 0 1px 2px rgb(24 61 28 / 0.05), 0 8px 24px -8px rgb(24 61 28 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(24 61 28 / 0.06), 0 22px 48px -14px rgb(24 61 28 / 0.28);
+
+  --animate-rise: rise 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade: fade 300ms ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-shell font-sans text-ink antialiased;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-monster-600);
+    outline-offset: 2px;
+  }
+
+  /* Headings receive programmatic focus after navigation; they are not interactive. */
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+
+  ::selection {
+    background-color: var(--color-monster-100);
+  }
+}
+
+@layer components {
+  .btn-primary,
+  .btn-secondary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 text-base font-bold transition-[background-color,border-color,box-shadow,transform] duration-150 select-none active:translate-y-px disabled:cursor-not-allowed disabled:active:translate-y-0;
+  }
+  .btn-primary {
+    @apply bg-monster-600 text-sm tracking-[0.12em] text-white uppercase shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_6px_16px_-6px_rgb(52_118_47/0.55)] hover:bg-monster-700 disabled:bg-monster-600/60 disabled:shadow-none;
+  }
+  .btn-secondary {
+    @apply border border-line bg-white text-ink hover:border-monster-600/40 hover:bg-monster-50 disabled:opacity-60;
+  }
+  .btn-quiet {
+    @apply inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-bold text-ink-soft hover:bg-monster-50 hover:text-monster-700;
+  }
+  .link {
+    @apply rounded font-bold text-monster-600 underline decoration-monster-600/30 underline-offset-4 hover:text-monster-700 hover:decoration-monster-700;
+  }
+
+  /* Letter-spaced uppercase label, as used across monsterrg.com headings. */
+  .eyebrow {
+    @apply text-xs font-bold tracking-[0.22em] text-monster-600 uppercase;
+  }
+
+  /* Thin rule with a centered diamond, echoing the section dividers on monsterrg.com. */
+  .ornament {
+    @apply flex items-center gap-3 text-monster-600;
+  }
+  .ornament::before,
+  .ornament::after {
+    content: '';
+    @apply h-px w-14 bg-current opacity-40;
+  }
+  .ornament > span {
+    @apply block h-2 w-2 rotate-45 border border-current;
+  }
+
+  .field-label {
+    @apply block text-sm font-bold text-ink;
+  }
+  .field-hint {
+    @apply mt-1 block text-sm text-ink-muted;
+  }
+  .field-error {
+    @apply mt-1.5 flex items-start gap-1.5 text-sm font-bold text-danger-700;
+  }
+  .field-input {
+    @apply mt-2 block min-h-12 w-full rounded-xl border border-line bg-white px-4 text-base text-ink shadow-[inset_0_1px_1px_rgb(24_61_28/0.04)] transition-colors duration-150 placeholder:text-ink-muted/80 hover:border-monster-600/40 focus:border-monster-600 focus:ring-3 focus:ring-monster-600/20 focus:outline-none disabled:bg-sand-50;
+  }
+  .field-input[aria-invalid='true'] {
+    @apply border-danger-700 focus:ring-danger-700/20;
+  }
+
+  .card {
+    @apply rounded-3xl border border-line/70 bg-white shadow-card;
+  }
+
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    @apply sr-only;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

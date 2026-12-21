@@ -1,0 +1,137 @@
+<app-site-header (signOutRequested)="finish()" />
+
+<main id="main-content" class="mx-auto max-w-2xl px-4 pt-8 pb-20 sm:px-6 sm:pt-12">
+  <app-progress-steps [current]="3" [completeAll]="true" />
+
+  @if (submission; as confirmed) {
+    <!-- Decorative: the plane lands at the traveler's arrival time of day. -->
+    <div
+      class="relative mt-8 h-40 overflow-hidden rounded-3xl shadow-lift ring-1 ring-line/70 sm:h-52"
+      aria-hidden="true"
+    >
+      <app-sky-scene
+        class="absolute inset-0"
+        [hour]="arrivalHour"
+        [progress]="landedProgress"
+        [animateFromStart]="true"
+      />
+      <span
+        class="landed-badge absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[0.65rem] font-extrabold tracking-[0.18em] text-success-700 uppercase shadow-card"
+      >
+        <svg lucideCircleCheck [size]="14"></svg>
+        Landed
+      </span>
+    </div>
+
+    <div class="mt-9 text-center">
+      <svg viewBox="0 0 72 72" width="64" height="64" class="mx-auto" aria-hidden="true">
+        <circle
+          class="success-ring origin-center"
+          cx="36"
+          cy="36"
+          r="34"
+          fill="var(--color-success-700)"
+        />
+        <path
+          class="success-check"
+          d="M23 37.5l8.5 8.5L49 28.5"
+          fill="none"
+          stroke="#fff"
+          stroke-width="5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <p class="eyebrow mt-5">Arrival details received</p>
+      <div class="ornament mt-3 justify-center" aria-hidden="true"><span></span></div>
+      <h1
+        tabindex="-1"
+        class="mt-4 font-display text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl"
+      >
+        You’re all set{{ auth.firstName() ? ', ' + auth.firstName() : '' }}!
+      </h1>
+      <p class="mx-auto mt-3 max-w-lg text-lg leading-relaxed text-ink-soft">
+        Your flight details have been successfully received. We look forward to welcoming you.
+      </p>
+      @if (countdown; as label) {
+        <p
+          class="mt-6 inline-flex items-center gap-2 rounded-full bg-sun-100 px-5 py-2.5 font-bold text-forest-900"
+          data-testid="countdown"
+        >
+          <svg
+            lucidePalmtree
+            [size]="20"
+            class="shrink-0 text-monster-600"
+            aria-hidden="true"
+          ></svg>
+          {{ label }}
+        </p>
+      }
+    </div>
+
+    <section
+      aria-labelledby="summary-heading"
+      class="mt-10 animate-rise overflow-hidden rounded-3xl border border-line/70 bg-white shadow-card"
+      data-testid="arrival-summary"
+    >
+      <div class="flex items-center justify-between gap-4 bg-forest-900 px-6 py-4 text-white">
+        <div class="flex min-w-0 items-center gap-3">
+          <svg lucidePlane [size]="20" class="shrink-0 text-sun-400" aria-hidden="true"></svg>
+          <h2
+            id="summary-heading"
+            class="text-sm font-extrabold tracking-[0.16em] whitespace-nowrap uppercase"
+          >
+            Arrival summary
+          </h2>
+        </div>
+        <p class="text-sm whitespace-nowrap text-white/80">
+          <span class="hidden sm:inline">Sent at </span>{{ confirmed.submittedAt | date: 'h:mm a' }}
+        </p>
+      </div>
+      <div class="px-6 py-7">
+        <app-flight-summary [details]="confirmed.details" />
+      </div>
+      <div class="perforation" aria-hidden="true"></div>
+      <div
+        class="flex flex-col gap-3 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+      >
+        <p class="text-xs text-ink-muted">
+          For your reference only. This is not a boarding pass or travel document.
+        </p>
+        <button
+          type="button"
+          class="btn-secondary min-h-11 shrink-0 text-sm"
+          (click)="addToCalendar()"
+        >
+          <svg lucideCalendarPlus [size]="18" class="text-monster-600" aria-hidden="true"></svg>
+          Add to calendar
+        </button>
+      </div>
+    </section>
+
+    <div
+      class="mt-8 flex gap-3 rounded-2xl border border-success-700/20 bg-success-50 p-5 text-ink"
+      data-testid="complete-notice"
+    >
+      <svg
+        lucideCircleCheck
+        [size]="22"
+        class="mt-px shrink-0 text-success-700"
+        aria-hidden="true"
+      ></svg>
+      <p class="leading-relaxed">
+        <strong class="font-bold">Nothing else is needed from you.</strong>
+        This step is complete. If your travel plans change, please let your Monster Reservations
+        Group vacation representative know or call
+        <a class="link whitespace-nowrap" [href]="supportPhone.href">{{ supportPhone.display }}</a>.
+      </p>
+    </div>
+
+    <div class="mt-10 flex justify-center">
+      <button type="button" class="btn-primary" [attr.aria-busy]="signingOut()" (click)="finish()">
+        <svg lucideLogOut [size]="18" aria-hidden="true"></svg>
+        Finish and sign out
+      </button>
+    </div>
+  }
+</main>
