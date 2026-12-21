@@ -13,6 +13,33 @@ test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
 
+test('centers the airline toggle and lets travelers scroll to the last airline', async ({
+  page,
+}) => {
+  const input = page.getByRole('combobox', { name: 'Airline' });
+  const toggle = page.getByRole('button', { name: 'Show airline suggestions' });
+  const center = (element: Element) => {
+    const rect = element.getBoundingClientRect();
+    return rect.top + rect.height / 2;
+  };
+
+  await toggle.hover();
+  expect(await toggle.evaluate(center)).toBeCloseTo(await input.evaluate(center), 0);
+  await toggle.click();
+  await toggle.click();
+  await input.press('Tab');
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await toggle.hover();
+  expect(await toggle.evaluate(center)).toBeCloseTo(await input.evaluate(center), 0);
+  await toggle.click();
+
+  const westJet = page.getByRole('option', { name: /WestJet/ });
+  await westJet.scrollIntoViewIfNeeded();
+  await expect(westJet).toBeInViewport();
+  await westJet.click();
+  await expect(input).toHaveValue('WestJet');
+});
+
 test('requires every mandatory field before review', async ({ page }) => {
   await page.getByRole('button', { name: /Review details/ }).click();
 

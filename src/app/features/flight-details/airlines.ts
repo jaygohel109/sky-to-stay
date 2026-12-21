@@ -73,7 +73,7 @@ const fold = (value: string) =>
  */
 export function searchAirlines(
   query: string,
-  limit = 8,
+  limit?: number,
   airlines: readonly Airline[] = AIRLINES,
 ): Airline[] {
   const term = fold(query);
