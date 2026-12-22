@@ -83,8 +83,9 @@ export class FirebaseAuthClient extends AuthClient {
     return sendPasswordResetEmail(this.auth, email);
   }
 
-  signOut(): Promise<void> {
-    return signOut(this.auth);
+  async signOut(): Promise<void> {
+    await signOut(this.auth);
+    if (!this.auth.currentUser) await this.publish(null);
   }
 
   async getIdToken(): Promise<string | null> {

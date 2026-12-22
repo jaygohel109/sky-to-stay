@@ -1,3 +1,4 @@
+import { InvitationService } from './core/services/invitation.service';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -45,6 +46,7 @@ import { BrandMark } from './shared/components/brand/brand-mark';
   `,
 })
 export class App {
+  private readonly invite = inject(InvitationService);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -84,7 +86,11 @@ export class App {
    */
   private leaveProtectedPagesWhenSignedOut(): void {
     effect(() => {
-      if (!this.auth.initialized() || this.auth.isAuthenticated()) return;
+      if (
+        !this.auth.initialized() ||
+        (this.auth.isAuthenticated() && this.auth.user()?.uid === this.invite.authorizedUid())
+      )
+        return;
       untracked(() => {
         if (requiresAuth(this.router.routerState.snapshot.root)) {
           void this.router.navigateByUrl('/login');

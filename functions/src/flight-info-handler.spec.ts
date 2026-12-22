@@ -59,7 +59,7 @@ describe('flight info handler', () => {
     deps = {
       verifyIdToken: vi
         .fn<FlightInfoHandlerDeps['verifyIdToken']>()
-        .mockResolvedValue({ uid: 'user-123', canSubmit: true }),
+        .mockResolvedValue({ uid: 'user-123', verified: true, reviewer: true }),
       forward: vi
         .fn<FlightInfoHandlerDeps['forward']>()
         .mockResolvedValue({ kind: 'accepted', status: 200 }),
@@ -106,12 +106,30 @@ describe('flight info handler', () => {
     });
 
     it('denies unverified accounts before forwarding', async () => {
-      deps.verifyIdToken.mockResolvedValue({ uid: 'unverified', canSubmit: false });
+      deps.verifyIdToken.mockResolvedValue({ uid: 'unverified', verified: false, reviewer: false });
       const res = await run(request());
       expect(res.statusCode).toBe(403);
       expect(res.body).toMatchObject({ error: { code: 'VERIFICATION_REQUIRED' } });
       expect(deps.forward).not.toHaveBeenCalled();
     });
+
+    it('accepts direct submissions from verified travelers', async () => {
+      deps.verifyIdToken.mockResolvedValue({ uid: 'traveler', verified: true, reviewer: false });
+      expect((await run(request())).statusCode).toBe(200);
+      expect(deps.forward).toHaveBeenCalledOnce();
+    });
+
+    it.each(['', 'malformed'])(
+      'never treats a supplied invalid invitation as direct access (%s)',
+      async (token) => {
+        deps.verifyIdToken.mockResolvedValue({ uid: 'traveler', verified: true, reviewer: false });
+        const res = await run(
+          request({ headers: { ...request().headers, 'x-invitation': token } }),
+        );
+        expect(res.statusCode).toBe(403);
+        expect(deps.forward).not.toHaveBeenCalled();
+      },
+    );
 
     it('verifies the bearer token before forwarding', async () => {
       await run(request());

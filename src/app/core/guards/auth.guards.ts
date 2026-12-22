@@ -1,3 +1,4 @@
+import { InvitationService } from '../services/invitation.service';
 import { inject } from '@angular/core';
 import { Router, type CanActivateFn } from '@angular/router';
 
@@ -12,8 +13,15 @@ export const DEFAULT_SIGNED_IN_PATH = '/flight-details';
 export const authGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
+  const invitation = inject(InvitationService);
   await auth.whenReady();
-  return auth.isAuthenticated()
+  if (
+    state.url.split('?')[0] === '/confirmation' &&
+    auth.isAuthenticated() &&
+    invitation.authorizedUid() === auth.user()?.uid
+  )
+    return true;
+  return auth.isAuthenticated() && (await invitation.check())
     ? true
     : router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
@@ -22,8 +30,9 @@ export const authGuard: CanActivateFn = async (_route, state) => {
 export const guestGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);
+  const invitation = inject(InvitationService);
   await auth.whenReady();
-  return auth.isAuthenticated() ? router.parseUrl(DEFAULT_SIGNED_IN_PATH) : true;
+  return (await invitation.check()) ? router.parseUrl(DEFAULT_SIGNED_IN_PATH) : true;
 };
 
 /** Sends `/` to the right starting point for the current authentication state. */

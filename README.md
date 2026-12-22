@@ -12,7 +12,7 @@
 
 [Firebase Hosting](https://sky-to-stay-jg.web.app) · [Run locally](#local-setup)
 
-Travelers open the same URL, sign in with Google or create an email/password account, enter their flight details, review them, and submit. A confirmation page shows what was received. If the request fails, the form keeps their entries. A timeout means delivery is uncertain, so the app never retries automatically.
+Travelers open the site directly or follow a personal invitation link, sign in with Google or create an email/password account, enter their flight details, review them, and submit. A confirmation page shows what was received. If the request fails, the form keeps their entries. A timeout means delivery is uncertain, so the app never retries automatically.
 
 Review credentials are shared privately. The hosted app targets the real challenge API. Use the local setup for repeatable tests with fictional data.
 
@@ -32,13 +32,29 @@ _Screenshots were captured from the app running locally against the Firebase emu
 - The payload contains `airline`, `arrivalDate` (YYYY-MM-DD), `arrivalTime` (HH:mm), `flightNumber`, numeric `numOfGuests` and optional nonblank `comments`. The app assumes 1–20 guests, a two-year booking window and up to 500 characters of comments.
 - An upstream 2xx response counts as success. A manual request to the real endpoint returned HTTP 200 with the body `true`; the app doesn't depend on the body. The app keeps the confirmation in memory. It blocks repeated clicks during submission, but the upstream contract provides no idempotency key.
 
-## Access and future invitations
+## Access and secure invitations
 
-Email signups require a working mailbox. Open the verification email, return to the app and choose **I verified my email**. Use **Forgot password?** to request a reset link. Local emulator links appear in the terminal.
+**Reviewers** can sign in at the home page with the supplied credentials. Only an administrator can grant the `challengeReviewer` custom claim. Reviewers can submit repeatedly without using a customer invitation. A fictional demo mailbox cannot receive reset links.
 
-The form guard and the Cloud Function both require a verified email or the server-issued `challengeReviewer` claim on the dedicated demo account. A demo mailbox cannot receive password resets. After granting the claim, sign out and back in to refresh the session.
+**Direct access** allows any verified traveler to sign in or register without an invitation. Direct submissions do not claim or consume a reservation invitation. The one-submission restriction applies per invitation, not per customer.
 
-The app does not verify a reservation. If Monster requires invitation-only access, its booking system could issue expiring links. The backend would check the signed-in user's verified email against the booking before opening the form and again before submission. Reservation identifiers would stay outside the challenge payload.
+**Invited travelers** open the link from their reservation email. Use Google with the same email, sign in with a password, or choose **Create account**. For a new account, open the Firebase verification email and return to the original tab to choose **I verified my email**. If the tab is closed, reopen the original invitation.
+
+### Issue a link
+
+Run from the project root after installing dependencies. Local links use the running Firestore emulator. For live links, use a trusted terminal and an account with Firestore document creation permission. By default the script uses Google Application Default Credentials. Pass `--firebase-cli` to use the project’s signed-in Firebase CLI account instead.
+
+```bash
+npm run invite -- --local --email guest@example.com
+npm run invite -- --firebase-cli --email guest@example.com --days 7 --reservation MRG10245
+```
+
+Replace the example address with the intended recipient. Share the printed link privately with that person. The script doesn't send mail. Name (`--name`), reservation and days are optional. Links expire in seven days by default. Each run creates a separate invitation, even for the same reservation.
+
+- The URL fragment is removed before routing. The token stays in the current tab's session storage until sign-out or tab closure. A valid pending link reveals the email in a locked field, so treat links as confidential.
+- Firestore holds the token hash as the document ID in `flightInvitations`. It stores the email and invitation state, never the submitted flight details. The server checks the verified email and binds the first authorized account ID. It rechecks authorization and atomically reserves the invitation before forwarding a POST.
+- To revoke a pending invitation, set its `status` to `revoked` in the Firebase console using its printed ID. Expiration blocks use but does not delete records. Retain records only as long as needed.
+- An accepted submission marks the invitation `completed`. A validation rejection or rate limit allows a retry. If delivery is uncertain or processing stalls, reconcile with the reservation team before issuing another invitation. The external API has no idempotency key.
 
 ## Local setup
 
@@ -46,7 +62,7 @@ The app does not verify a reservation. If Monster requires invitation-only acces
 
 - **Node.js 24 LTS** (recommended) or newer. The project was developed on Node 25.7 and CI uses Node 24.
 - **npm 11**
-- **Java 21+** for the Firebase Emulator Suite
+- **Java 25+** for the Firebase Emulator Suite
 - No global installs are needed. `firebase-tools` and the Angular CLI are project dev dependencies (use `npx firebase …` and `npx ng …`).
 
 ### Install and run against the emulators (no Firebase account needed)
@@ -57,10 +73,10 @@ npm run ci:install          # npm ci for the app and the functions package
 # Terminal 1: mock Monster API (keeps local testing away from the real endpoint)
 npm run mock:upstream
 
-# Terminal 2: Auth + Functions emulators, using the offline demo-sky-to-stay project
+# Terminal 2: Auth, Firestore and Functions emulators, using the offline demo-sky-to-stay project
 npm run emulators
 
-# Terminal 3: create a local traveler (prints a random password unless SEED_PASSWORD is set)
+# Terminal 3: create a verified local traveler (prints a random password unless SEED_PASSWORD is set)
 npm run seed:emulator
 
 # Terminal 3: Angular dev server; /api/flight-info is proxied to the Functions emulator
@@ -98,14 +114,14 @@ After pushing, check **Actions → CI → Deploy Firebase Hosting**. If you conf
 The configured Firebase project is `sky-to-stay-jg`. Deploying Functions requires billing. For another project, update `.firebaserc` and the public Firebase web configuration in `src/environments/environment.ts`.
 
 1. Enable Google and email/password sign-in in Firebase Authentication and authorize the hosting domain.
-2. Create a dedicated reviewer account in Authentication and share credentials privately.
+2. Create a dedicated reviewer account, assign the boolean custom claim `challengeReviewer: true` with the Admin SDK, and share credentials privately.
 3. Copy `functions/.env.example` to `functions/.env` if missing. Verify the endpoint and candidate name in `functions/.env`. Set the token through the CLI prompt on first setup.
-4. Deploy both the function and the site.
+4. Create the default Firestore database. These rules deny all client reads and writes, so review them before using a project with existing collections. Grant the Functions runtime account permission to read and update invitations. Deploy the rules, both functions and the site.
 
 ```bash
 npx firebase login
 npx firebase functions:secrets:set MONSTER_API_TOKEN
-npx firebase deploy --only functions,hosting
+npx firebase deploy --only firestore:rules,functions,hosting
 ```
 
 In a fresh browser session, open `/flight-details` and confirm redirection to login. Test each provider, sign out, and confirm the form is protected again.

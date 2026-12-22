@@ -48,6 +48,7 @@ describe('FlightInfoService', () => {
   });
 
   const cases: [number, string | object | null, SubmissionErrorKind][] = [
+    [403, { error: { code: 'INVITATION_REQUIRED' } }, 'invitation'],
     [401, { error: { code: 'UNAUTHENTICATED' } }, 'session-expired'],
     [400, { error: { code: 'INVALID_PAYLOAD' } }, 'invalid'],
     [502, { error: { code: 'UPSTREAM_REJECTED' } }, 'rejected'],

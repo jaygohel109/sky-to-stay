@@ -2,6 +2,9 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
 
+import { captureInvitation } from './app/core/services/invitation.service';
+
+captureInvitation();
 bootstrapApplication(App, appConfig).catch((err) => console.error(err));
 
 // A small hello for anyone who opens the developer tools.

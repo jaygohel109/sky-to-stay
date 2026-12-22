@@ -4,5 +4,11 @@
     "pathRewrite": { "^/api/flight-info$": "/demo-sky-to-stay/us-central1/flightInfo" },
     "changeOrigin": true,
     "secure": false
+  },
+  "/api/invitation": {
+    "target": "http://127.0.0.1:5001",
+    "pathRewrite": { "^/api/invitation$": "/demo-sky-to-stay/us-central1/invitation" },
+    "changeOrigin": true,
+    "secure": false
   }
 }

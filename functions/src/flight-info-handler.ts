@@ -1,3 +1,4 @@
+import { reserveInvitation, type Traveler, type Reservation } from './invitations';
 import { validateFlightInfo, type FieldError, type FlightInfoPayload } from './flight-info';
 import type { UpstreamOutcome } from './upstream';
 
@@ -22,7 +23,7 @@ export interface LoggerLike {
 
 export interface FlightInfoHandlerDeps {
   /** Verifies a Firebase ID token and resolves the caller's uid, or rejects. */
-  verifyIdToken(idToken: string): Promise<{ uid: string; canSubmit: boolean }>;
+  verifyIdToken(idToken: string): Promise<Traveler>;
   forward(payload: FlightInfoPayload): Promise<UpstreamOutcome>;
   logger: LoggerLike;
   now?: () => Date;
@@ -77,20 +78,20 @@ export function createFlightInfoHandler(deps: FlightInfoHandlerDeps) {
       return;
     }
 
-    let uid: string;
+    let user: Traveler;
     try {
-      const user = await deps.verifyIdToken(idToken);
-      if (!user.canSubmit) {
+      user = await deps.verifyIdToken(idToken);
+      if (!user.verified && !user.reviewer) {
         sendError(res, 403, 'VERIFICATION_REQUIRED');
         return;
       }
-      uid = user.uid;
     } catch {
       deps.logger.warn('flight_info.auth_rejected');
       sendError(res, 401, 'UNAUTHENTICATED');
       return;
     }
 
+    const uid = user.uid;
     const validation = validateFlightInfo(req.body, now());
     if (!validation.ok) {
       // Field names and error codes only — submitted values are never logged.
@@ -99,15 +100,39 @@ export function createFlightInfoHandler(deps: FlightInfoHandlerDeps) {
       return;
     }
 
+    const invited = !!req.headers['x-invitation'];
+    let reservation: Reservation;
+    try {
+      reservation = await reserveInvitation(req.headers['x-invitation'], user);
+    } catch {
+      sendError(res, 503, 'UPSTREAM_UNAVAILABLE');
+      return;
+    }
+    if (!reservation.ok) {
+      res.status(403).json({ error: { code: 'INVITATION_REQUIRED', status: reservation.status } });
+      return;
+    }
+
     let outcome: UpstreamOutcome;
     try {
       outcome = await deps.forward(validation.value);
     } catch {
       deps.logger.error('flight_info.forward_failed', { uid });
-      sendError(res, 500, 'INTERNAL');
+      if (invited) {
+        await reservation
+          .finish({ kind: 'timeout' })
+          .catch(() => deps.logger.error('flight_info.invitation_update_failed', { uid }));
+        sendError(res, 504, 'UPSTREAM_TIMEOUT');
+      } else sendError(res, 500, 'INTERNAL');
       return;
     }
 
+    try {
+      await reservation.finish(outcome);
+    } catch {
+      // Keep the processing lock rather than risk a duplicate POST.
+      deps.logger.error('flight_info.invitation_update_failed', { uid });
+    }
     switch (outcome.kind) {
       case 'accepted':
         deps.logger.info('flight_info.accepted', { uid, upstreamStatus: outcome.status });
@@ -122,6 +147,10 @@ export function createFlightInfoHandler(deps: FlightInfoHandlerDeps) {
           uid,
           upstreamStatus: outcome.status ?? null,
         });
+        if (invited && outcome.status !== 429) {
+          sendError(res, 504, 'UPSTREAM_TIMEOUT');
+          return;
+        }
         sendError(res, 502, 'UPSTREAM_UNAVAILABLE');
         return;
       case 'timeout':

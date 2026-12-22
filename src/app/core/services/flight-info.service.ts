@@ -20,6 +20,11 @@ export const SUBMISSION_TIMEOUT_MS = new InjectionToken<number>('SUBMISSION_TIME
 });
 
 const MESSAGES: Record<SubmissionErrorKind, Omit<SubmissionError, 'kind'>> = {
+  invitation: {
+    title: 'Check your invitation',
+    message:
+      'Reopen the original invitation to check its status. If it has expired, contact your vacation representative.',
+  },
   'session-expired': {
     title: 'Please sign in again',
     message:
@@ -42,7 +47,7 @@ const MESSAGES: Record<SubmissionErrorKind, Omit<SubmissionError, 'kind'>> = {
   uncertain: {
     title: 'We couldn’t confirm your submission',
     message:
-      'The request took too long, so your details may or may not have been received. Please wait a minute before trying again to avoid sending them twice.',
+      'Your details may have been received. Contact your vacation representative before trying again.',
   },
   offline: {
     title: 'You appear to be offline',
@@ -91,8 +96,9 @@ function classify(error: unknown): SubmissionErrorKind {
   switch (error.status) {
     case 0:
       return 'offline';
-    case 401:
     case 403:
+      return errorCodeOf(error.error) === 'INVITATION_REQUIRED' ? 'invitation' : 'session-expired';
+    case 401:
       return 'session-expired';
     case 400:
     case 422:

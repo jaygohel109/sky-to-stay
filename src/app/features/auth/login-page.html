@@ -36,7 +36,51 @@
   <main id="main-content" class="flex justify-center px-5 py-10 sm:px-8 lg:items-center lg:py-16">
     <div class="w-full max-w-md animate-rise">
       @let registering = mode() === 'register';
-      @if (auth.user() && !auth.isAuthenticated()) {
+      @if (invite.message(); as message) {
+        <p class="eyebrow">Your invitation</p>
+        <h1 tabindex="-1" class="mt-4 font-display text-3xl font-extrabold">
+          @switch (invite.status()) {
+            @case ('completed') {
+              Check-in complete
+            }
+            @case ('expired') {
+              Invitation expired
+            }
+            @case ('mismatch') {
+              Switch accounts
+            }
+            @case ('processing') {
+              Submission in progress
+            }
+            @case ('uncertain') {
+              Please check with us
+            }
+            @case ('unavailable') {
+              Connection interrupted
+            }
+            @default {
+              Invitation required
+            }
+          }
+        </h1>
+        <p role="status" class="mt-4 text-lg text-ink-soft">{{ message }}</p>
+        @if (errorMessage()) {
+          <p class="field-error" role="alert">{{ errorMessage() }}</p>
+        }
+        @if (invite.status() === 'unavailable' || invite.status() === 'processing') {
+          <button type="button" class="btn-primary mt-6 w-full" (click)="retryAccess()">
+            Check again
+          </button>
+        }
+        <button
+          type="button"
+          class="btn-secondary mt-5 w-full"
+          [disabled]="!!pending()"
+          (click)="verification('leave')"
+        >
+          {{ auth.user() ? 'Sign out' : 'Back to sign in' }}
+        </button>
+      } @else if (auth.user() && !auth.isAuthenticated()) {
         <p class="eyebrow">One more step</p>
         <h1 tabindex="-1" class="mt-4 font-display text-3xl font-extrabold">Verify your email</h1>
         <p class="mt-4 leading-relaxed text-ink-soft">
@@ -89,6 +133,12 @@
               : 'Sign in to share your flight details so we can prepare for your arrival.'
           }}
         </p>
+        @if (invite.email()) {
+          <p class="mt-4 rounded-xl bg-sand-50 p-4 text-sm text-ink-soft">
+            Use the invited address <strong class="break-all">{{ invite.email() }}</strong> with
+            Google or email and password.
+          </p>
+        }
         <p class="mt-2 text-sm leading-relaxed text-ink-muted">
           {{ registering ? 'Already registered?' : 'New to Sky to Stay?' }}
           <button
@@ -100,7 +150,6 @@
             {{ registering ? 'Sign in' : 'Create account' }}
           </button>
         </p>
-
         @if (errorMessage(); as message) {
           <div
             role="alert"
@@ -179,6 +228,7 @@
               id="email"
               type="email"
               formControlName="email"
+              [readOnly]="!!invite.email()"
               autocomplete="username"
               inputmode="email"
               spellcheck="false"
@@ -326,6 +376,7 @@
             id="email"
             type="email"
             formControlName="email"
+            [readOnly]="!!invite.email()"
             autocomplete="username"
             inputmode="email"
             spellcheck="false"

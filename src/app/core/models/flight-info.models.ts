@@ -34,6 +34,7 @@ export const FLIGHT_INFO_LIMITS = {
 } as const;
 
 export type SubmissionErrorKind =
+  | 'invitation'
   | 'session-expired'
   | 'invalid'
   | 'rejected'

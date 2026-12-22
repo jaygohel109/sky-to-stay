@@ -4,6 +4,7 @@ import * as logger from 'firebase-functions/logger';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { onRequest } from 'firebase-functions/v2/https';
 
+import { checkInvitation, type Traveler } from './invitations';
 import { createFlightInfoHandler } from './flight-info-handler';
 import { assertSafeUpstreamUrl, sendToUpstream } from './upstream';
 
@@ -18,15 +19,44 @@ const monsterCandidateName = defineString('MONSTER_CANDIDATE_NAME');
 /** Must stay below the function timeout so the client always receives a response. */
 const UPSTREAM_TIMEOUT_MS = 15_000;
 
-const handler = createFlightInfoHandler({
-  verifyIdToken: async (idToken) => {
-    // checkRevoked rejects tokens belonging to disabled users or revoked sessions.
-    const decoded = await getAuth().verifyIdToken(idToken, true);
-    return {
-      uid: decoded.uid,
-      canSubmit: decoded.email_verified === true || decoded['challengeReviewer'] === true,
-    };
+async function verifiedIdentity(idToken: string): Promise<Traveler> {
+  const decoded = await getAuth().verifyIdToken(idToken, true);
+  return {
+    uid: decoded.uid,
+    email: decoded.email,
+    verified: decoded.email_verified === true,
+    reviewer: decoded['challengeReviewer'] === true,
+  };
+}
+
+export const invitation = onRequest(
+  { region: 'us-central1', cors: false, invoker: 'public', maxInstances: 5 },
+  async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    if (req.method !== 'POST' || !req.is('application/json')) {
+      res.status(400).json({ status: 'invalid' });
+      return;
+    }
+    let user: Traveler | undefined;
+    if (req.headers.authorization) {
+      try {
+        user = await verifiedIdentity(req.headers.authorization.replace(/^Bearer /, ''));
+      } catch {
+        res.status(401).json({ status: 'mismatch' });
+        return;
+      }
+    }
+    try {
+      res.json(await checkInvitation(req.body?.token, user));
+    } catch {
+      logger.error('invitation.check_failed');
+      res.status(503).json({ status: 'unavailable' });
+    }
   },
+);
+
+const handler = createFlightInfoHandler({
+  verifyIdToken: verifiedIdentity,
   forward: (payload) => {
     const url = monsterApiUrl.value();
     assertSafeUpstreamUrl(url);

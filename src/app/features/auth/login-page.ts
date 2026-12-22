@@ -1,3 +1,4 @@
+import { InvitationService } from '../../core/services/invitation.service';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -49,6 +50,7 @@ type PendingAction = 'register' | 'resend' | 'verify' | 'leave' | 'google' | 'em
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginPage {
+  protected readonly invite = inject(InvitationService);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -72,9 +74,14 @@ export class LoginPage {
   });
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    email: ['', [Validators.required, Validators.email]],
+    email: [this.invite.email(), [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
   });
+
+  protected async retryAccess() {
+    if (await this.invite.check()) await this.router.navigateByUrl('/flight-details');
+    else this.form.controls.email.setValue(this.invite.email());
+  }
 
   protected async signInWithGoogle(): Promise<void> {
     await this.run('google', () => this.auth.signInWithGoogle());
@@ -156,7 +163,10 @@ export class LoginPage {
     this.notice.set('');
     try {
       if (action === 'leave') {
+        const switchAccount = this.invite.status() === 'mismatch';
         await this.auth.signOut();
+        if (!switchAccount) this.invite.clear();
+        await this.retryAccess();
         this.pending.set(null);
         this.switchMode('sign-in');
       } else if (action === 'resend') {
@@ -164,9 +174,10 @@ export class LoginPage {
         this.notice.set('Verification email requested. Check your inbox and spam folder.');
       } else {
         await this.auth.refreshUser();
-        if (this.auth.isAuthenticated())
-          await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
-        else
+        if (this.auth.isAuthenticated()) {
+          if (await this.invite.check())
+            await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
+        } else
           this.notice.set(
             'Your email is still unverified. Open the latest link, then check again.',
           );
@@ -200,6 +211,11 @@ export class LoginPage {
     try {
       this.notice.set('');
       await signIn();
+      const authorized = await this.invite.check();
+      if (!authorized && this.auth.isAuthenticated()) {
+        this.focus('h1');
+        return;
+      }
       if (!this.auth.isAuthenticated()) {
         if (action === 'register')
           this.notice.set('Verification email requested. Check your inbox and spam folder.');

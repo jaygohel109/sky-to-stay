@@ -1,3 +1,4 @@
+import { InvitationService } from '../services/invitation.service';
 import type { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { from, switchMap } from 'rxjs';
@@ -14,9 +15,20 @@ export const authTokenInterceptor: HttpInterceptorFn = (request, next) => {
     return next(request);
   }
   const auth = inject(AuthService);
+  const invite = inject(InvitationService);
+  const link = request.url === environment.apiBaseUrl + '/flight-info' ? invite.token : null;
   return from(auth.getIdToken()).pipe(
     switchMap((token) =>
-      next(token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request),
+      next(
+        token
+          ? request.clone({
+              setHeaders: {
+                Authorization: `Bearer ${token}`,
+                ...(link ? { 'X-Invitation': link } : {}),
+              },
+            })
+          : request,
+      ),
     ),
   );
 };

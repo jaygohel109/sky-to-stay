@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/firebase-tools/schema/firebase-config.json",
+  "firestore": { "rules": "firestore.rules" },
   "hosting": {
     "public": "dist/sky-to-stay/browser",
     "predeploy": ["npm run build"],
@@ -10,6 +11,10 @@
       {
         "source": "/api/flight-info",
         "function": { "functionId": "flightInfo", "region": "us-central1" }
+      },
+      {
+        "source": "/api/invitation",
+        "function": { "functionId": "invitation", "region": "us-central1" }
       },
       { "source": "**", "destination": "/index.html" }
     ],
@@ -81,6 +86,7 @@
   ],
   "emulators": {
     "singleProjectMode": true,
+    "firestore": { "host": "127.0.0.1", "port": 8080 },
     "auth": { "host": "127.0.0.1", "port": 9099 },
     "functions": { "host": "127.0.0.1", "port": 5001 },
     "hosting": { "host": "127.0.0.1", "port": 5050 },

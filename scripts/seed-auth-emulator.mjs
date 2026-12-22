@@ -8,6 +8,7 @@
 import { randomBytes } from 'node:crypto';
 
 const host = process.env.FIREBASE_AUTH_EMULATOR_HOST ?? '127.0.0.1:9099';
+if (!/^(localhost|127\.0\.0\.1):\d+$/.test(host)) throw new Error('Use the local Auth emulator.');
 const email = process.env.SEED_EMAIL ?? 'traveler@example.com';
 const password = process.env.SEED_PASSWORD ?? randomBytes(9).toString('base64url');
 const displayName = process.env.SEED_DISPLAY_NAME ?? 'Jordan Rivera';
