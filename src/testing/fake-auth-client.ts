@@ -2,6 +2,7 @@ import { AuthClient, type AuthUser } from '../app/core/auth/auth-client';
 
 export const TEST_USER: AuthUser = {
   uid: 'user-123',
+  canSubmit: true,
   email: 'jordan@example.com',
   displayName: 'Jordan Rivera',
 };
@@ -39,6 +40,18 @@ export class FakeAuthClient extends AuthClient {
     void email;
     void password;
     await this.signInResult();
+    this.emit(TEST_USER);
+  }
+
+  async register(name: string, email: string): Promise<void> {
+    this.emit({ ...TEST_USER, displayName: name, email, canSubmit: false });
+  }
+
+  async sendVerification(): Promise<void> {
+    await this.resetResult();
+  }
+
+  async refreshUser(): Promise<void> {
     this.emit(TEST_USER);
   }
 

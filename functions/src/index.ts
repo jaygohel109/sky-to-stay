@@ -22,7 +22,10 @@ const handler = createFlightInfoHandler({
   verifyIdToken: async (idToken) => {
     // checkRevoked rejects tokens belonging to disabled users or revoked sessions.
     const decoded = await getAuth().verifyIdToken(idToken, true);
-    return { uid: decoded.uid };
+    return {
+      uid: decoded.uid,
+      canSubmit: decoded.email_verified === true || decoded['challengeReviewer'] === true,
+    };
   },
   forward: (payload) => {
     const url = monsterApiUrl.value();

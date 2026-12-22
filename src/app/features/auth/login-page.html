@@ -35,20 +35,70 @@
 
   <main id="main-content" class="flex justify-center px-5 py-10 sm:px-8 lg:items-center lg:py-16">
     <div class="w-full max-w-md animate-rise">
-      @if (mode() === 'sign-in') {
+      @let registering = mode() === 'register';
+      @if (auth.user() && !auth.isAuthenticated()) {
+        <p class="eyebrow">One more step</p>
+        <h1 tabindex="-1" class="mt-4 font-display text-3xl font-extrabold">Verify your email</h1>
+        <p class="mt-4 leading-relaxed text-ink-soft">
+          Open the verification link sent to
+          <strong class="break-all">{{ auth.user()?.email }}</strong>, then return here to continue.
+        </p>
+        <div role="status" class="mt-5 rounded-xl bg-sand-50 p-4 text-sm">
+          {{ notice() || 'Can’t find the link? Check spam or request another email.' }}
+        </div>
+        @if (errorMessage()) {
+          <p role="alert" class="field-error">{{ errorMessage() }}</p>
+        }
+        <button
+          type="button"
+          class="btn-primary mt-6 w-full"
+          [disabled]="!!pending()"
+          (click)="verification('verify')"
+        >
+          {{ pending() === 'verify' ? 'Checking…' : 'I verified my email' }}
+        </button>
+        <button
+          type="button"
+          class="btn-secondary mt-3 w-full"
+          [disabled]="!!pending()"
+          (click)="verification('resend')"
+        >
+          Resend verification email
+        </button>
+        <button
+          type="button"
+          class="btn-quiet mt-4"
+          [disabled]="!!pending()"
+          (click)="verification('leave')"
+        >
+          Sign out
+        </button>
+      } @else if (mode() !== 'reset') {
         <p class="eyebrow">Welcome, traveler</p>
         <div class="ornament mt-3" aria-hidden="true"><span></span></div>
         <h1
           tabindex="-1"
           class="mt-4 font-display text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl"
         >
-          Your vacation is almost here.
+          {{ registering ? 'Create your account' : 'Your vacation is almost here.' }}
         </h1>
         <p class="mt-3 text-lg leading-relaxed text-ink-soft">
-          Sign in to share your flight details so we can prepare for your arrival.
+          {{
+            registering
+              ? 'Use an email you can access. We’ll send you a verification link.'
+              : 'Sign in to share your flight details so we can prepare for your arrival.'
+          }}
         </p>
         <p class="mt-2 text-sm leading-relaxed text-ink-muted">
-          Signing in keeps your travel details private and lets us know they came from you.
+          {{ registering ? 'Already registered?' : 'New to Sky to Stay?' }}
+          <button
+            type="button"
+            class="link"
+            [disabled]="!!pending()"
+            (click)="switchMode(registering ? 'sign-in' : 'register')"
+          >
+            {{ registering ? 'Sign in' : 'Create account' }}
+          </button>
         </p>
 
         @if (errorMessage(); as message) {
@@ -99,11 +149,30 @@
           class="my-7 flex items-center gap-4 text-xs font-semibold tracking-wider text-ink-muted uppercase"
         >
           <span class="h-px flex-1 bg-line" aria-hidden="true"></span>
-          or sign in with email
+          or {{ registering ? 'register' : 'sign in' }} with email
           <span class="h-px flex-1 bg-line" aria-hidden="true"></span>
         </div>
 
         <form [formGroup]="form" (ngSubmit)="signInWithEmail()" novalidate>
+          @if (registering) {
+            <div class="mb-5">
+              <label for="name" class="field-label">Full name</label>
+              <input
+                id="name"
+                class="field-input"
+                autocomplete="name"
+                maxlength="80"
+                [formControl]="signup.controls.name"
+                [attr.aria-invalid]="submitAttempted() && signup.controls.name.invalid"
+                aria-describedby="name-error"
+              />
+              <p id="name-error" class="field-error">
+                @if (submitAttempted() && signup.controls.name.invalid) {
+                  Please enter your name.
+                }
+              </p>
+            </div>
+          }
           <div>
             <label for="email" class="field-label">Email address</label>
             <input
@@ -128,24 +197,29 @@
           <div class="mt-5">
             <div class="flex items-baseline justify-between gap-4">
               <label for="password" class="field-label">Password</label>
-              <button type="button" class="link text-sm" (click)="showResetForm()">
+              <button
+                type="button"
+                class="link text-sm"
+                [hidden]="registering"
+                (click)="switchMode('reset')"
+              >
                 Forgot password?
               </button>
             </div>
-            <div class="relative">
+            <div class="relative mt-2">
               <input
                 id="password"
                 [type]="showPassword() ? 'text' : 'password'"
                 formControlName="password"
-                autocomplete="current-password"
+                [attr.autocomplete]="registering ? 'new-password' : 'current-password'"
                 spellcheck="false"
-                class="field-input pr-14"
+                class="field-input mt-0 pr-14"
                 [attr.aria-invalid]="showError('password')"
                 [attr.aria-describedby]="showError('password') ? 'password-error' : null"
               />
               <button
                 type="button"
-                class="absolute top-1/2 right-1.5 mt-1 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-lg text-ink-muted hover:bg-sand-100 hover:text-ink"
+                class="absolute top-1/2 right-1.5 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-lg text-ink-muted hover:bg-sand-100 hover:text-ink"
                 (click)="togglePassword()"
                 [attr.aria-pressed]="showPassword()"
                 aria-controls="password"
@@ -161,27 +235,49 @@
             @if (showError('password')) {
               <p id="password-error" class="field-error">
                 <svg lucideCircleAlert [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
-                Please enter your password.
+                {{ registering ? 'Use at least 8 characters.' : 'Please enter your password.' }}
               </p>
             }
           </div>
 
+          @if (registering) {
+            @if (!showError('password')) {
+              <p class="field-hint">Use at least 8 characters.</p>
+            }
+            <label for="confirm" class="field-label mt-5">Confirm password</label>
+            <input
+              id="confirm"
+              [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="new-password"
+              class="field-input"
+              [formControl]="signup.controls.confirm"
+              [attr.aria-invalid]="
+                submitAttempted() && (mismatch() || signup.controls.confirm.invalid)
+              "
+              aria-describedby="confirm-error"
+            />
+            <p id="confirm-error" class="field-error">
+              @if (submitAttempted() && (mismatch() || signup.controls.confirm.invalid)) {
+                Please repeat the same password.
+              }
+            </p>
+          }
           <button
             type="submit"
             class="btn-primary mt-7 w-full"
             [disabled]="pending() !== null"
-            [attr.aria-busy]="pending() === 'email'"
+            [attr.aria-busy]="pending() === 'email' || pending() === 'register'"
           >
-            @if (pending() === 'email') {
+            @if (pending() === 'email' || pending() === 'register') {
               <svg lucideLoaderCircle [size]="20" class="animate-spin" aria-hidden="true"></svg>
-              Signing in…
+              {{ registering ? 'Creating account…' : 'Signing in…' }}
             } @else {
-              Sign in
+              {{ registering ? 'Create account' : 'Sign in' }}
             }
           </button>
         </form>
       } @else {
-        <button type="button" class="btn-quiet -ml-3" (click)="showSignInForm()">
+        <button type="button" class="btn-quiet -ml-3" (click)="switchMode('sign-in')">
           <svg lucideArrowLeft [size]="18" aria-hidden="true"></svg>
           Back to sign in
         </button>
@@ -192,8 +288,8 @@
           Reset your password
         </h1>
         <p class="mt-3 leading-relaxed text-ink-soft">
-          Enter the email address for your account and we’ll send you a link to choose a new
-          password.
+          Enter your registered email to request a password reset link. Use an address with a
+          working inbox.
         </p>
 
         @if (resetSentTo(); as sentTo) {
@@ -208,8 +304,9 @@
               aria-hidden="true"
             ></svg>
             <p>
-              If an account exists for <strong class="break-all">{{ sentTo }}</strong>, a reset link
-              is on its way. Please check your inbox and spam folder.
+              If an account exists for <strong class="break-all">{{ sentTo }}</strong>, check your
+              inbox and spam folder for a reset link. If you normally use Google, try Continue with
+              Google.
             </p>
           </div>
         }

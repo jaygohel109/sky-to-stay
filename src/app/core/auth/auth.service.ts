@@ -18,7 +18,7 @@ export class AuthService {
 
   readonly user = this.userState.asReadonly();
   readonly initialized = this.initializedState.asReadonly();
-  readonly isAuthenticated = computed(() => this.userState() !== null);
+  readonly isAuthenticated = computed(() => this.userState()?.canSubmit === true);
   /** First name for friendly greetings, when the provider supplies a display name. */
   readonly firstName = computed(
     () => this.userState()?.displayName?.trim().split(/\s+/)[0] || null,
@@ -47,6 +47,18 @@ export class AuthService {
 
   signInWithEmail(email: string, password: string): Promise<void> {
     return this.client.signInWithEmail(email.trim(), password);
+  }
+
+  register(name: string, email: string, password: string): Promise<void> {
+    return this.client.register(name.trim(), email.trim(), password);
+  }
+
+  sendVerification(): Promise<void> {
+    return this.client.sendVerification();
+  }
+
+  refreshUser(): Promise<void> {
+    return this.client.refreshUser();
   }
 
   sendPasswordReset(email: string): Promise<void> {

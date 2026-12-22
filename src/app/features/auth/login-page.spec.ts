@@ -33,11 +33,11 @@ describe('LoginPage', () => {
     await fixture.whenStable();
   }
 
-  it('offers Google and email/password sign-in, with no public registration', () => {
+  it('offers Google and email/password sign-in, and public registration', () => {
     expect(buttonByText(root, /Continue with Google/)).toBeTruthy();
     expect(query(root, '#email')).toBeTruthy();
     expect(query(root, '#password')).toBeTruthy();
-    expect(root.textContent).not.toMatch(/sign up|create account|register/i);
+    expect(buttonByText(root, 'Create account')).toBeTruthy();
   });
 
   it('validates required fields before contacting Firebase', async () => {
@@ -104,6 +104,18 @@ describe('LoginPage', () => {
     await fixture.whenStable();
     expect(query<HTMLInputElement>(root, '#password').type).toBe('text');
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('reports reset service failures without claiming delivery', async () => {
+    client.resetResult = () => Promise.reject({ code: 'auth/internal-error' });
+    buttonByText(root, 'Forgot password?').click();
+    await fixture.whenStable();
+    typeInto(query(root, '#email'), 'traveler@example.com');
+    buttonByText(root, 'Send reset link').click();
+    await settle();
+    await fixture.whenStable();
+    expect(query(root, '[role="alert"]').textContent).toContain('couldn’t request');
+    expect(root.querySelector('[role="status"]')).toBeNull();
   });
 
   it('sends password reset links without revealing whether an account exists', async () => {

@@ -13,6 +13,11 @@ export function authErrorMessage(error: unknown): string | null {
     case 'auth/wrong-password':
     case 'auth/user-not-found':
       return 'That email and password combination didn’t work. Please check them and try again.';
+    case 'auth/email-already-in-use':
+      return 'Try signing in with this email or resetting your password.';
+    case 'auth/weak-password':
+    case 'auth/password-does-not-meet-requirements':
+      return 'Choose a stronger password with at least eight characters.';
     case 'auth/invalid-email':
       return 'Please enter a valid email address.';
     case 'auth/user-disabled':

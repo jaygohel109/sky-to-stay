@@ -1,0 +1,137 @@
+<button
+  type="button"
+  class="absolute inset-y-0 right-0 my-auto grid size-11 place-items-center rounded-xl text-monster-700 hover:bg-sand-100"
+  aria-haspopup="dialog"
+  [attr.aria-label]="kind() === 'date' ? 'Open calendar' : 'Open clock'"
+  (click)="open()"
+>
+  @if (kind() === 'date') {
+    <svg lucideCalendarDays [size]="20" aria-hidden="true"></svg>
+  } @else {
+    <svg lucideClock [size]="20" aria-hidden="true"></svg>
+  }
+</button>
+<dialog
+  #dialog
+  class="m-auto w-[calc(100%-1rem)] max-w-sm rounded-3xl bg-white p-4 text-ink shadow-lift backdrop:bg-forest-950/55 backdrop:backdrop-blur-[2px] sm:p-6"
+  [attr.aria-label]="kind() === 'date' ? 'Arrival calendar' : 'Arrival clock'"
+>
+  @if (kind() === 'date') {
+    <p class="eyebrow">Arrival date</p>
+    <div class="my-3 flex items-center justify-between">
+      <button
+        type="button"
+        class="pick w-11"
+        aria-label="Previous month"
+        [disabled]="!allowed(adjacent(-1))"
+        (click)="cursor.set(adjacent(-1))"
+      >
+        <svg lucideChevronLeft [size]="20"></svg>
+      </button>
+      <h2 class="font-display text-lg font-bold" aria-live="polite">
+        {{ cursor() | date: 'MMMM yyyy' }}
+      </h2>
+      <button
+        type="button"
+        class="pick w-11"
+        aria-label="Next month"
+        [disabled]="!allowed(adjacent(1))"
+        (click)="cursor.set(adjacent(1))"
+      >
+        <svg lucideChevronRight [size]="20"></svg>
+      </button>
+    </div>
+    <div class="grid grid-cols-7 text-center text-sm">
+      @for (label of ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']; track label) {
+        <span aria-hidden="true" class="mb-2 text-xs font-bold text-ink-muted">{{ label }}</span>
+      }
+      @for (day of days(); track iso(day)) {
+        @let current = iso(day) === iso(cursor());
+        <button
+          type="button"
+          class="pick"
+          [style.grid-column-start]="$first ? day.getDay() + 1 : null"
+          [disabled]="!allowed(day)"
+          [attr.aria-label]="day | date: 'fullDate'"
+          [attr.aria-current]="iso(day) === min() ? 'date' : null"
+          [attr.aria-pressed]="iso(day) === control().value"
+          [attr.data-start]="current ? '' : null"
+          [tabIndex]="current ? 0 : -1"
+          (keydown)="move($event)"
+          (click)="choose(iso(day))"
+        >
+          {{ day.getDate() }}
+        </button>
+      }
+    </div>
+    <div class="mt-4 flex justify-between border-t border-line pt-3">
+      <button type="button" class="btn-quiet" (click)="choose(min())">Today</button>
+      <button type="button" class="btn-quiet" (click)="choose('')">Clear</button>
+      <button type="button" class="btn-secondary" (click)="dialog.close()">Cancel</button>
+    </div>
+  } @else {
+    <p class="eyebrow">Arrival time</p>
+    <h2 class="mt-2 font-display text-lg font-bold">Local time at the airport</h2>
+    <div class="my-5 grid grid-cols-3 items-center gap-3 text-center">
+      @for (unit of units; track unit) {
+        <div>
+          <label class="text-sm font-bold text-ink-muted capitalize" [for]="unit">{{
+            unit === 'hour' ? 'Hour' : 'Minute'
+          }}</label>
+          <button
+            type="button"
+            class="pick w-full"
+            [attr.aria-label]="'Increase ' + unit"
+            (click)="step(unit, 1)"
+          >
+            <svg lucideChevronUp [size]="20"></svg>
+          </button>
+          <input
+            #part
+            [id]="unit"
+            [attr.data-start]="$first ? '' : null"
+            inputmode="numeric"
+            maxlength="2"
+            autocomplete="off"
+            class="h-16 w-full rounded-xl border border-line bg-sand-50 text-center font-display text-3xl font-bold text-monster-700 tabular-nums"
+            [value]="this[unit]()"
+            (input)="this[unit].set(part.value)"
+            (focus)="part.select()"
+            (keydown.arrowup)="step(unit, 1); $event.preventDefault()"
+            (keydown.arrowdown)="step(unit, -1); $event.preventDefault()"
+            (keydown.enter)="$event.preventDefault(); applyTime()"
+          />
+          <button
+            type="button"
+            class="pick w-full"
+            [attr.aria-label]="'Decrease ' + unit"
+            (click)="step(unit, -1)"
+          >
+            <svg lucideChevronDown [size]="20"></svg>
+          </button>
+        </div>
+      }
+      <div class="mt-5 grid gap-1 rounded-2xl bg-sand-50 p-1">
+        @for (period of ['AM', 'PM']; track period) {
+          <button
+            type="button"
+            class="pick"
+            [attr.aria-pressed]="pm() === (period === 'PM')"
+            (click)="pm.set(period === 'PM')"
+          >
+            {{ period }}
+          </button>
+        }
+      </div>
+    </div>
+    @if (!validTime()) {
+      <p role="status" class="field-error">Enter an hour from 1 to 12 and minutes from 00 to 59.</p>
+    }
+    <div class="mt-4 flex justify-between border-t border-line pt-4">
+      <button type="button" class="btn-quiet" (click)="dialog.close()">Cancel</button>
+      <button type="button" class="btn-primary" [disabled]="!validTime()" (click)="applyTime()">
+        Apply time
+      </button>
+    </div>
+  }
+</dialog>

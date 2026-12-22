@@ -16,8 +16,14 @@ const response = await fetch(
   `http://${host}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-api-key`,
   {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, displayName, returnSecureToken: false }),
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({
+      email,
+      password,
+      displayName,
+      emailVerified: true,
+      returnSecureToken: false,
+    }),
   },
 ).catch(() => null);
 

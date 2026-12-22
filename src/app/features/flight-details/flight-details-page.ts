@@ -45,6 +45,7 @@ import {
   guestCountValidator,
   requiredText,
 } from '../../shared/validators/flight-validators';
+import { ArrivalPicker } from './arrival-picker';
 import { AirlineCombobox } from './airline-combobox/airline-combobox';
 import { ArrivalPass, type ArrivalPreview } from './arrival-pass/arrival-pass';
 import { ReviewDialog } from './review-dialog/review-dialog';
@@ -91,6 +92,7 @@ const ERROR_MESSAGES: Record<FieldName, Record<string, string>> = {
     SiteHeader,
     ProgressSteps,
     AirlineCombobox,
+    ArrivalPicker,
     ArrivalPass,
     ReviewDialog,
     LucideArrowRight,

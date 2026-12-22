@@ -120,7 +120,7 @@ describe('FlightDetailsPage', () => {
       expect(query(root, `#${id}-error`)).toBeTruthy();
       expect(query(root, `#${id}`).getAttribute('aria-describedby')).toContain(`${id}-error`);
     }
-    expect(query<HTMLDialogElement>(root, 'dialog').open).toBe(false);
+    expect(query<HTMLDialogElement>(root, 'app-review-dialog dialog').open).toBe(false);
     expect(submit).not.toHaveBeenCalled();
   });
 
@@ -146,7 +146,7 @@ describe('FlightDetailsPage', () => {
     await fillValidForm({ comments: '  Two car seats, please. ' });
     await openReview();
 
-    const dialog = query<HTMLDialogElement>(root, 'dialog');
+    const dialog = query<HTMLDialogElement>(root, 'app-review-dialog dialog');
     expect(dialog.open).toBe(true);
     expect(dialog.textContent).toContain('Delta Air Lines · DL1234');
     expect(dialog.textContent).toContain('3 guests');
@@ -210,7 +210,7 @@ describe('FlightDetailsPage', () => {
     expect(query(root, '[data-testid="submission-error"]').textContent).toContain(
       'Something went wrong',
     );
-    expect(query<HTMLDialogElement>(root, 'dialog').open).toBe(false);
+    expect(query<HTMLDialogElement>(root, 'app-review-dialog dialog').open).toBe(false);
     expect(query<HTMLInputElement>(root, '#airline').value).toBe('Delta Air Lines');
     expect(query<HTMLInputElement>(root, '#flightNumber').value).toBe('DL1234');
     expect(query<HTMLInputElement>(root, '#arrivalDate').value).toBe(arrivalDate);

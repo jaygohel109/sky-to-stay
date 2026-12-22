@@ -54,7 +54,8 @@ const server = createServer(async (req, res) => {
   }
   if (flightNumber.startsWith('ZZ4')) return send(res, 400, { error: 'Bad request' });
   if (flightNumber.startsWith('ZZ9')) await new Promise((resolve) => setTimeout(resolve, 1500));
-  return send(res, 200, { message: 'Flight info received' });
+  // Mirrors the real endpoint, which was observed to answer HTTP 200 with the JSON body `true`.
+  return send(res, 200, true);
 });
 
 server.listen(port, '127.0.0.1', () => {

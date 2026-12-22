@@ -12,7 +12,7 @@
 
 [Firebase Hosting](https://sky-to-stay-jg.web.app) · [Run locally](#local-setup)
 
-Travelers open the same URL, sign in with Google or a supplied email and password, enter their flight details, review them, and submit. A confirmation page shows what was received. If the request fails, the form keeps their entries. A timeout means delivery is uncertain, so the app never retries automatically.
+Travelers open the same URL, sign in with Google or create an email/password account, enter their flight details, review them, and submit. A confirmation page shows what was received. If the request fails, the form keeps their entries. A timeout means delivery is uncertain, so the app never retries automatically.
 
 Review credentials are shared privately. The hosted app targets the real challenge API. Use the local setup for repeatable tests with fictional data.
 
@@ -30,11 +30,15 @@ _Screenshots were captured from the app running locally against the Firebase emu
 - Angular 21 uses standalone components, signals, typed reactive forms, Tailwind CSS, Lato and Montserrat. Route guards wait for Firebase Authentication before opening the form or confirmation page.
 - Firebase Hosting routes `POST /api/flight-info` to a Node.js 24 Cloud Function. It verifies the Firebase ID token, validates the fields and sends the request to Monster with the candidate name and the token from Secret Manager.
 - The payload contains `airline`, `arrivalDate` (YYYY-MM-DD), `arrivalTime` (HH:mm), `flightNumber`, numeric `numOfGuests` and optional nonblank `comments`. The app assumes 1–20 guests, a two-year booking window and up to 500 characters of comments.
-- An upstream 2xx response counts as success. The app keeps the confirmation in memory. It blocks repeated clicks during submission, but the upstream contract provides no idempotency key.
+- An upstream 2xx response counts as success. A manual request to the real endpoint returned HTTP 200 with the body `true`; the app doesn't depend on the body. The app keeps the confirmation in memory. It blocks repeated clicks during submission, but the upstream contract provides no idempotency key.
 
 ## Access and future invitations
 
-Any authenticated user can submit. The app does not verify a reservation. If Monster requires invitation-only access, its booking system could issue expiring links. The backend would check the signed-in user's verified email against the booking before opening the form and again before submission. Reservation identifiers would stay outside the challenge payload.
+Email signups require a working mailbox. Open the verification email, return to the app and choose **I verified my email**. Use **Forgot password?** to request a reset link. Local emulator links appear in the terminal.
+
+The form guard and the Cloud Function both require a verified email or the server-issued `challengeReviewer` claim on the dedicated demo account. A demo mailbox cannot receive password resets. After granting the claim, sign out and back in to refresh the session.
+
+The app does not verify a reservation. If Monster requires invitation-only access, its booking system could issue expiring links. The backend would check the signed-in user's verified email against the booking before opening the form and again before submission. Reservation identifiers would stay outside the challenge payload.
 
 ## Local setup
 

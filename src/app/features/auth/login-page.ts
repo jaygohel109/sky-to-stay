@@ -28,7 +28,7 @@ import { MONSTER_SUPPORT_PHONE } from '../../core/models/company';
 import { BrandLockup } from '../../shared/components/brand/brand-lockup';
 import { ArrivalsBoard } from './arrivals-board/arrivals-board';
 
-type PendingAction = 'google' | 'email' | 'reset';
+type PendingAction = 'register' | 'resend' | 'verify' | 'leave' | 'google' | 'email' | 'reset';
 
 @Component({
   selector: 'app-login-page',
@@ -49,7 +49,7 @@ type PendingAction = 'google' | 'email' | 'reset';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginPage {
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
@@ -58,12 +58,18 @@ export class LoginPage {
   /** Bound from the `returnUrl` query parameter set by the auth guard. */
   readonly returnUrl = input<string>();
 
-  protected readonly mode = signal<'sign-in' | 'reset'>('sign-in');
+  protected readonly mode = signal<'sign-in' | 'register' | 'reset'>('sign-in');
   protected readonly pending = signal<PendingAction | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly resetSentTo = signal<string | null>(null);
   protected readonly showPassword = signal(false);
   protected readonly submitAttempted = signal(false);
+
+  protected readonly notice = signal('');
+  protected readonly signup = inject(NonNullableFormBuilder).group({
+    name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(80)]],
+    confirm: ['', Validators.required],
+  });
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],
@@ -76,12 +82,19 @@ export class LoginPage {
 
   protected async signInWithEmail(): Promise<void> {
     this.submitAttempted.set(true);
-    if (this.form.invalid) {
+    const registering = this.mode() === 'register';
+    if (this.form.invalid || (registering && (this.signup.invalid || this.mismatch()))) {
       this.form.markAllAsTouched();
       this.focus('[aria-invalid="true"]');
       return;
     }
     const { email, password } = this.form.getRawValue();
+    if (registering) {
+      await this.run('register', () =>
+        this.auth.register(this.signup.controls.name.value, email, password),
+      );
+      return;
+    }
     await this.run('email', () => this.auth.signInWithEmail(email, password));
   }
 
@@ -95,38 +108,74 @@ export class LoginPage {
     }
     if (this.pending()) return;
 
+    this.resetSentTo.set(null);
     this.pending.set('reset');
     this.errorMessage.set(null);
     try {
       await this.auth.sendPasswordReset(email.value);
       this.resetSentTo.set(email.value.trim());
     } catch (error: unknown) {
-      // Avoid revealing whether an account exists: only connectivity-style problems are shown.
-      const code = (error as { code?: unknown } | null)?.code;
-      if (
-        code === 'auth/network-request-failed' ||
-        code === 'auth/too-many-requests' ||
-        code === 'auth/invalid-email'
-      ) {
-        this.errorMessage.set(authErrorMessage(error));
-      } else {
+      const code = (error as { code?: string } | null)?.code;
+      if (code === 'auth/user-not-found' || code === 'auth/user-disabled') {
         this.resetSentTo.set(email.value.trim());
+      } else {
+        this.errorMessage.set(
+          code === 'auth/too-many-requests' || code === 'auth/network-request-failed'
+            ? authErrorMessage(error)
+            : 'We couldn’t request a reset email. Please try again later.',
+        );
       }
     } finally {
       this.pending.set(null);
     }
   }
 
-  protected showResetForm(): void {
-    this.mode.set('reset');
+  protected mismatch(): boolean {
+    return this.form.controls.password.value !== this.signup.controls.confirm.value;
+  }
+
+  protected switchMode(mode: 'register' | 'sign-in' | 'reset'): void {
+    if (this.pending()) return;
+    this.mode.set(mode);
     this.resetMessages();
+    this.showPassword.set(false);
+    const password = this.form.controls.password;
+    password.setValidators(
+      mode === 'register' ? [Validators.required, Validators.minLength(8)] : [Validators.required],
+    );
+    password.reset();
+    this.signup.reset();
+    this.form.markAsUntouched();
     this.focus('h1');
   }
 
-  protected showSignInForm(): void {
-    this.mode.set('sign-in');
-    this.resetMessages();
-    this.focus('h1');
+  protected async verification(action: 'verify' | 'resend' | 'leave'): Promise<void> {
+    if (this.pending()) return;
+    this.pending.set(action);
+    this.errorMessage.set(null);
+    this.notice.set('');
+    try {
+      if (action === 'leave') {
+        await this.auth.signOut();
+        this.pending.set(null);
+        this.switchMode('sign-in');
+      } else if (action === 'resend') {
+        await this.auth.sendVerification();
+        this.notice.set('Verification email requested. Check your inbox and spam folder.');
+      } else {
+        await this.auth.refreshUser();
+        if (this.auth.isAuthenticated())
+          await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
+        else
+          this.notice.set(
+            'Your email is still unverified. Open the latest link, then check again.',
+          );
+      }
+    } catch {
+      this.errorMessage.set('We couldn’t complete that request. Wait a moment and try again.');
+    } finally {
+      this.pending.set(null);
+    }
   }
 
   protected togglePassword(): void {
@@ -149,11 +198,27 @@ export class LoginPage {
     this.pending.set(action);
     this.errorMessage.set(null);
     try {
+      this.notice.set('');
       await signIn();
+      if (!this.auth.isAuthenticated()) {
+        if (action === 'register')
+          this.notice.set('Verification email requested. Check your inbox and spam folder.');
+        this.focus('h1');
+        return;
+      }
       await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
     } catch (error: unknown) {
-      this.errorMessage.set(authErrorMessage(error));
+      this.errorMessage.set(
+        action === 'register' && this.auth.user()
+          ? 'Your account was created, but setup was interrupted. Request a new verification email below.'
+          : authErrorMessage(error),
+      );
     } finally {
+      if (this.auth.user()) {
+        this.form.controls.password.reset();
+        this.signup.reset();
+        this.showPassword.set(false);
+      }
       this.pending.set(null);
     }
   }

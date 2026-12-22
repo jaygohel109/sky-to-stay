@@ -22,7 +22,7 @@ export interface LoggerLike {
 
 export interface FlightInfoHandlerDeps {
   /** Verifies a Firebase ID token and resolves the caller's uid, or rejects. */
-  verifyIdToken(idToken: string): Promise<{ uid: string }>;
+  verifyIdToken(idToken: string): Promise<{ uid: string; canSubmit: boolean }>;
   forward(payload: FlightInfoPayload): Promise<UpstreamOutcome>;
   logger: LoggerLike;
   now?: () => Date;
@@ -31,6 +31,7 @@ export interface FlightInfoHandlerDeps {
 export type ErrorCode =
   | 'METHOD_NOT_ALLOWED'
   | 'UNSUPPORTED_MEDIA_TYPE'
+  | 'VERIFICATION_REQUIRED'
   | 'UNAUTHENTICATED'
   | 'INVALID_PAYLOAD'
   | 'UPSTREAM_REJECTED'
@@ -42,6 +43,7 @@ export type ErrorCode =
 const ERROR_MESSAGES: Record<ErrorCode, string> = {
   METHOD_NOT_ALLOWED: 'Only POST requests are supported.',
   UNSUPPORTED_MEDIA_TYPE: 'Requests must be sent as JSON.',
+  VERIFICATION_REQUIRED: 'Please verify your email before submitting flight details.',
   UNAUTHENTICATED: 'Please sign in to submit your flight details.',
   INVALID_PAYLOAD: 'Some flight details are missing or invalid.',
   UPSTREAM_REJECTED: 'The reservations system could not accept these flight details.',
@@ -77,7 +79,12 @@ export function createFlightInfoHandler(deps: FlightInfoHandlerDeps) {
 
     let uid: string;
     try {
-      ({ uid } = await deps.verifyIdToken(idToken));
+      const user = await deps.verifyIdToken(idToken);
+      if (!user.canSubmit) {
+        sendError(res, 403, 'VERIFICATION_REQUIRED');
+        return;
+      }
+      uid = user.uid;
     } catch {
       deps.logger.warn('flight_info.auth_rejected');
       sendError(res, 401, 'UNAUTHENTICATED');

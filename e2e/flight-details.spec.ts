@@ -257,3 +257,25 @@ test('finishing from the confirmation page signs the traveler out', async ({ pag
   await page.goto('/confirmation');
   await expect(page).toHaveURL(/\/login\?returnUrl=%2Fconfirmation$/);
 });
+
+test('arrival pickers support keyboard dates, exact minutes and cancel @mobile', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Open calendar' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Arrival date', { exact: true })).toHaveValue(isoDateFromToday(1));
+  const clock = page.getByRole('button', { name: 'Open clock' });
+  await clock.click();
+  await page.getByLabel('Hour', { exact: true }).fill('10');
+  await page.getByLabel('Minute', { exact: true }).fill('37');
+  await page.getByRole('button', { name: 'PM', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply time' }).click();
+  const time = page.getByLabel('Arrival time', { exact: true });
+  await expect(time).toHaveValue('22:37');
+  await clock.click();
+  await page.getByRole('button', { name: 'Decrease minute' }).click();
+  await page.keyboard.press('Escape');
+  await expect(time).toHaveValue('22:37');
+});

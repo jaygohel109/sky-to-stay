@@ -1,6 +1,7 @@
 /** The subset of the signed-in user's profile that the application needs. */
 export interface AuthUser {
   uid: string;
+  canSubmit: boolean;
   email: string | null;
   displayName: string | null;
 }
@@ -20,6 +21,9 @@ export abstract class AuthClient {
   abstract onUserChanged(listener: (user: AuthUser | null) => void): () => void;
   abstract signInWithGoogle(): Promise<void>;
   abstract signInWithEmail(email: string, password: string): Promise<void>;
+  abstract register(name: string, email: string, password: string): Promise<void>;
+  abstract sendVerification(): Promise<void>;
+  abstract refreshUser(): Promise<void>;
   abstract sendPasswordReset(email: string): Promise<void>;
   abstract signOut(): Promise<void>;
   /** A fresh (auto-refreshed) Firebase ID token for the current user, or null when signed out. */

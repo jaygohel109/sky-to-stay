@@ -59,7 +59,7 @@ describe('flight info handler', () => {
     deps = {
       verifyIdToken: vi
         .fn<FlightInfoHandlerDeps['verifyIdToken']>()
-        .mockResolvedValue({ uid: 'user-123' }),
+        .mockResolvedValue({ uid: 'user-123', canSubmit: true }),
       forward: vi
         .fn<FlightInfoHandlerDeps['forward']>()
         .mockResolvedValue({ kind: 'accepted', status: 200 }),
@@ -102,6 +102,14 @@ describe('flight info handler', () => {
       const res = await run(request());
       expect(res.statusCode).toBe(401);
       expect(res.body).toMatchObject({ error: { code: 'UNAUTHENTICATED' } });
+      expect(deps.forward).not.toHaveBeenCalled();
+    });
+
+    it('denies unverified accounts before forwarding', async () => {
+      deps.verifyIdToken.mockResolvedValue({ uid: 'unverified', canSubmit: false });
+      const res = await run(request());
+      expect(res.statusCode).toBe(403);
+      expect(res.body).toMatchObject({ error: { code: 'VERIFICATION_REQUIRED' } });
       expect(deps.forward).not.toHaveBeenCalled();
     });
 

@@ -17,8 +17,8 @@ export default async function globalSetup(): Promise<void> {
     `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-api-key`,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...TRAVELER, returnSecureToken: false }),
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({ ...TRAVELER, emailVerified: true, returnSecureToken: false }),
     },
   );
   if (!created.ok) {

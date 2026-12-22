@@ -147,17 +147,28 @@
           <div class="mt-5 grid gap-6 sm:grid-cols-2">
             <div>
               <label for="arrivalDate" class="field-label">Arrival date</label>
-              <span id="arrivalDate-hint" class="field-hint">The day your flight lands.</span>
-              <input
-                id="arrivalDate"
-                type="date"
-                formControlName="arrivalDate"
-                class="field-input"
-                [min]="minDate"
-                [max]="maxDate"
-                [attr.aria-invalid]="showError('arrivalDate')"
-                [attr.aria-describedby]="describedBy('arrivalDate')"
-              />
+              <span id="arrivalDate-hint" class="field-hint"
+                >Choose a day or enter YYYY-MM-DD.</span
+              >
+              <div class="relative mt-2">
+                <input
+                  id="arrivalDate"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="YYYY-MM-DD"
+                  (keydown.alt.arrowdown)="datePicker.open(); $event.preventDefault()"
+                  formControlName="arrivalDate"
+                  class="field-input mt-0 pr-12 tabular-nums"
+                  [attr.aria-invalid]="showError('arrivalDate')"
+                  [attr.aria-describedby]="describedBy('arrivalDate')"
+                /><app-arrival-picker
+                  #datePicker
+                  kind="date"
+                  [control]="form.controls.arrivalDate"
+                  [min]="minDate"
+                  [max]="maxDate"
+                />
+              </div>
               @if (showError('arrivalDate')) {
                 <p id="arrivalDate-error" class="field-error">
                   <svg
@@ -174,16 +185,25 @@
             <div>
               <label for="arrivalTime" class="field-label">Arrival time</label>
               <span id="arrivalTime-hint" class="field-hint"
-                >Local time at the arrival airport.</span
+                >Local airport time in 24-hour format.</span
               >
-              <input
-                id="arrivalTime"
-                type="time"
-                formControlName="arrivalTime"
-                class="field-input"
-                [attr.aria-invalid]="showError('arrivalTime')"
-                [attr.aria-describedby]="describedBy('arrivalTime')"
-              />
+              <div class="relative mt-2">
+                <input
+                  id="arrivalTime"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="HH:mm"
+                  (keydown.alt.arrowdown)="timePicker.open(); $event.preventDefault()"
+                  formControlName="arrivalTime"
+                  class="field-input mt-0 pr-12 tabular-nums"
+                  [attr.aria-invalid]="showError('arrivalTime')"
+                  [attr.aria-describedby]="describedBy('arrivalTime')"
+                /><app-arrival-picker
+                  #timePicker
+                  kind="time"
+                  [control]="form.controls.arrivalTime"
+                />
+              </div>
               @if (showError('arrivalTime')) {
                 <p id="arrivalTime-error" class="field-error">
                   <svg
