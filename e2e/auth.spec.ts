@@ -64,6 +64,30 @@ test.describe('authentication and route protection', () => {
     await expect(page).toHaveURL(/\/login\?returnUrl=/);
   });
 
+  test('signing out in another tab discards an unfinished form without a prompt', async ({
+    page,
+    context,
+  }) => {
+    await signIn(page);
+    const other = await context.newPage();
+    await other.goto('/flight-details');
+    await expect(other.getByLabel('Flight number')).toBeVisible();
+    await page.getByLabel('Flight number').fill('DL1234');
+    const prompts: string[] = [];
+    page.on('dialog', async (dialog) => {
+      prompts.push(dialog.message());
+      await dialog.dismiss();
+    });
+    await other.getByRole('button', { name: 'Sign out' }).click();
+    await expect(other).toHaveURL(/\/login$/);
+    await page.bringToFront();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByLabel('Flight number')).toHaveCount(0);
+    expect(prompts).toEqual([]);
+    await page.goBack();
+    await expect(page.getByLabel('Flight number')).toHaveCount(0);
+  });
+
   test('handles direct visits to the confirmation page', async ({ page }) => {
     await page.goto('/confirmation');
     await expect(page).toHaveURL(/\/login\?returnUrl=%2Fconfirmation$/);

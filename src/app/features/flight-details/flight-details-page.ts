@@ -114,6 +114,7 @@ export class FlightDetailsPage implements HasUnsavedChanges {
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   protected readonly submissions = inject(SubmissionStateService);
   private readonly auth = inject(AuthService);
+  private readonly ownerUid = this.auth.user()?.uid;
 
   protected readonly limits = FLIGHT_INFO_LIMITS;
   protected readonly minDate = toIsoDate(new Date());
@@ -165,8 +166,13 @@ export class FlightDetailsPage implements HasUnsavedChanges {
 
   private leaveConfirmed = false;
 
+  private ownsSession(): boolean {
+    return this.auth.isAuthenticated() && this.auth.user()?.uid === this.ownerUid;
+  }
+
   hasUnsavedChanges(): boolean {
-    return !this.leaveConfirmed && this.form.dirty;
+    // A sign-out or account change in another tab cannot be canceled here.
+    return this.ownsSession() && !this.leaveConfirmed && this.form.dirty;
   }
 
   protected onBeforeUnload(event: BeforeUnloadEvent): void {
@@ -258,12 +264,13 @@ export class FlightDetailsPage implements HasUnsavedChanges {
   protected async submit(): Promise<void> {
     const payload = this.reviewing();
     // Guard against double clicks and repeated key presses while a request is in flight.
-    if (!payload || this.submitting()) return;
+    if (!payload || this.submitting() || !this.ownsSession()) return;
 
     this.submitting.set(true);
     this.submissionError.set(null);
     const result = await this.flightInfo.submit(payload);
     this.submitting.set(false);
+    if (!this.ownsSession()) return;
 
     if (result.ok) {
       this.submissions.recordSuccess(payload);

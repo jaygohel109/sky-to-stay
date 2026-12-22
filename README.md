@@ -23,6 +23,17 @@ Review credentials are shared privately. The hosted app targets the real challen
 | ![Review](docs/screenshots/desktop-review.png)                 | ![Review on mobile](docs/screenshots/mobile-review.png)                 |
 | ![Confirmation](docs/screenshots/desktop-confirmation.png)     | ![Confirmation on mobile](docs/screenshots/mobile-confirmation.png)     |
 
+<details>
+<summary>Account creation and arrival date and time pickers</summary>
+
+| Desktop                                                | Mobile                                                          |
+| ------------------------------------------------------ | --------------------------------------------------------------- |
+| ![Create account](docs/screenshots/desktop-signup.jpg) | ![Create account on mobile](docs/screenshots/mobile-signup.jpg) |
+| ![Arrival date](docs/screenshots/desktop-date.png)     | ![Arrival date on mobile](docs/screenshots/mobile-date.png)     |
+| ![Arrival time](docs/screenshots/desktop-time.png)     | ![Arrival time on mobile](docs/screenshots/mobile-time.png)     |
+
+</details>
+
 _Screenshots were captured from the app running locally against the Firebase emulators, with a fictional demo traveler._
 
 ## How it works
@@ -105,9 +116,9 @@ Stop any running local emulators before starting the end-to-end suite. Playwrigh
 
 After setup, pushes to `main` in `jaygohel109/sky-to-stay` publish the Angular app to [Firebase Hosting](https://sky-to-stay-jg.web.app) after quality checks and browser tests pass. Pull requests run checks only. Cloud Functions still require a manual deployment.
 
-**One-time setup before the first push** — Open [Google Cloud Shell](https://shell.cloud.google.com/?project=sky-to-stay-jg) with project administrator access. Upload [setup-hosting-ci.sh](scripts/setup-hosting-ci.sh) using the terminal menu and run `bash setup-hosting-ci.sh`. The script creates a dedicated Hosting administrator and a Workload Identity Federation provider restricted to this repository's main-branch push workflow. No service account key or Monster token goes into GitHub.
+The deploy job uses Google Cloud Workload Identity Federation. Its dedicated service account has Firebase Hosting permissions, and the provider trusts pushes to this repository’s `main` branch from the CI workflow. GitHub stores no service account key or Monster token.
 
-After pushing, check **Actions → CI → Deploy Firebase Hosting**. If you configured access after a failed run, rerun the failed job. The support number on the demo site is fictional.
+Check **Actions → CI → Deploy Firebase Hosting** for the release status. The support number on the demo site is fictional.
 
 ## Manual deployment
 

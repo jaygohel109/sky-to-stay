@@ -24,7 +24,7 @@ export function captureInvitation() {
 
 const messages = {
   invalid:
-    'This link is invalid or has been revoked. Ask your vacation representative for a new invitation.',
+    'This link is invalid or has been revoked. You can still sign in directly. For a reservation-specific link, ask your vacation representative.',
   expired: 'This invitation has expired. Ask your vacation representative for a new link.',
   mismatch:
     'This invitation belongs to another account. Sign out and use the email that received it.',

@@ -127,9 +127,14 @@ test('new accounts must verify before access and can reset a password', async ({
 
 test('a malformed invitation fails closed and is removed from the URL', async ({ page }) => {
   await page.goto('/invite#invalid');
+  await expect(page.getByRole('heading', { name: 'Invalid invitation' })).toBeVisible();
   await expect(page.getByRole('status')).toContainText('invalid');
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('button', { name: 'Create account' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to sign in' }).click();
+  await expect(page.getByLabel('Email address')).toBeEditable();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Create account' })).toBeVisible();
 });
 
 test('direct signup requires verification and allows access without a link', async ({

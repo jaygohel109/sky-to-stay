@@ -1,4 +1,3 @@
-import { InvitationService } from './core/services/invitation.service';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -14,6 +13,8 @@ import { filter } from 'rxjs';
 
 import { AuthService } from './core/auth/auth.service';
 import { authGuard } from './core/guards/auth.guards';
+import { InvitationService } from './core/services/invitation.service';
+import { SubmissionStateService } from './core/services/submission-state.service';
 import { BrandMark } from './shared/components/brand/brand-mark';
 
 @Component({
@@ -47,6 +48,7 @@ import { BrandMark } from './shared/components/brand/brand-mark';
 })
 export class App {
   private readonly invite = inject(InvitationService);
+  private readonly submissions = inject(SubmissionStateService);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -93,7 +95,9 @@ export class App {
         return;
       untracked(() => {
         if (requiresAuth(this.router.routerState.snapshot.root)) {
-          void this.router.navigateByUrl('/login');
+          this.submissions.clear();
+          if (!this.auth.user()) this.invite.clear();
+          void this.router.navigateByUrl('/login', { replaceUrl: true });
         }
       });
     });
